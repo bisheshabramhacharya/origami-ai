@@ -227,6 +227,47 @@ export function findOptions(brief: BuildBrief, library: Model[], config: FindOpt
   return chosen.sort(byScoreDesc).slice(0, limit)
 }
 
+/** How closely a Model must match what was asked for to be shown as a result, and to be suggested beside the results. */
+export const RELEVANCE = {
+  /** A tag, synonym or title naming the thing itself ("crane" for the crane). */
+  direct: 0.85,
+  /** A partial match on the thing (a tag that contains the word, or the word in a tag). */
+  close: 0.5,
+  /** A broader category in common ("bird" or "animal" for a crane): good for "You might also like", never a result. */
+  related: 0.25,
+} as const
+
+export interface SearchResults {
+  /** What the request asked for, best first. */
+  matches: RankedOption[]
+  /** A few near misses to show apart, under a quiet heading. Never more than `relatedLimit`. */
+  related: RankedOption[]
+  /** True when the request named no thing any Model relates to (only limits, like "something with no scissors"): the matches are then everything that fits the limits. */
+  open: boolean
+}
+
+/**
+ * The results for a search: findOptions, cut at a relevance threshold so weak matches are not shown as results.
+ * When something matches the thing itself, only direct matches are results; otherwise close ones are. Models that
+ * only share a broader category are offered apart, at most two. A request with no thing in it keeps the plain ranking.
+ */
+export function findMatches(brief: BuildBrief, library: Model[], config: FindOptionsConfig & { relatedLimit?: number } = {}): SearchResults {
+  const limit = config.limit ?? 8
+  const relatedLimit = config.relatedLimit ?? 2
+  const ranked = findOptions(brief, library, { ...config, limit: library.length })
+  const scored = ranked.map((option) => ({ option, relevance: scoreObjectRelevance(option.model, brief) }))
+  const best = Math.max(0, ...scored.map((s) => s.relevance))
+  if (best === 0) return { matches: ranked.slice(0, limit), related: [], open: true }
+  const cut = best >= RELEVANCE.direct ? RELEVANCE.direct : RELEVANCE.close
+  const matches = scored.filter((s) => s.relevance >= cut).map((s) => s.option)
+  const related = scored
+    .filter((s) => s.relevance < cut && s.relevance >= RELEVANCE.related)
+    .sort((a, b) => b.relevance - a.relevance || byScoreDesc(a.option, b.option))
+    .slice(0, relatedLimit)
+    .map((s) => s.option)
+  return { matches: matches.slice(0, limit), related, open: false }
+}
+
 function byScoreDesc(a: RankedOption, b: RankedOption): number {
   if (b.score !== a.score) return b.score - a.score
   const difficultyDelta = a.model.difficulty - b.model.difficulty

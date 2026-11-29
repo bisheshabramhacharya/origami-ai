@@ -26,8 +26,8 @@ const typesOf = (model: typeof crane, stepId: string) => stepPlayback(model, ste
 describe('what the renderer reads from a Step playback', () => {
   it('each motion carries the type of fold its action makes', () => {
     expect(typesOf(crane, 'crane-2')).toEqual(['valley', undefined])
-    expect(typesOf(crane, 'crane-4')).toEqual(['turn'])
-    expect(typesOf(crane, 'crane-5')).toEqual(['valley', undefined])
+    expect(typesOf(crane, 'crane-5')).toEqual(['turn', 'valley', undefined])
+    expect(typesOf(crane, 'crane-8')).toEqual(['valley', 'valley'])
     // The square base: the collapse's first folded crease (d2) is a valley; then the model turns.
     expect(typesOf(crane, 'crane-7')).toEqual(['valley', 'rotate'])
     expect(typesOf(crane, 'crane-11')).toEqual(['valley'])

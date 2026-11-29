@@ -59,7 +59,7 @@ const paperPlaneDart: ModelInput = {
       id: 'dart-3',
       ordinal: 3,
       phase: 'Nose',
-      title: 'Fold the edges in again',
+      title: 'Fold the slanted edges in',
       instruction: 'Fold the slanted left edge in to the centre crease, then the right one. The point gets narrower.',
       operations: ['valley-fold'],
       diagram: diagram(
@@ -80,7 +80,7 @@ const paperPlaneDart: ModelInput = {
       ordinal: 4,
       phase: 'Wings',
       title: 'Fold in half',
-      instruction: 'Fold the left half behind the right half, along the centre crease. The folded flaps stay on the outside.',
+      instruction: 'Fold the left half behind the right half, along the centre crease, so the folded flaps stay outside. It lies nose up, with the fold on the left.',
       operations: ['mountain-fold'],
       diagram: diagram(
         'In half, left half behind',
@@ -89,15 +89,15 @@ const paperPlaneDart: ModelInput = {
         arrow(32, 70, 46, 70, 'flip'),
         label(20, 93, 'left half goes behind'),
       ),
-      checkpoints: ['The flaps are on the outside', 'The two halves line up at the nose and the tail'],
+      checkpoints: ['The flaps are on the outside', 'The two halves line up at the nose and the tail', 'Nose up, the fold is on the left'],
       durationSeconds: 25,
     }),
     step({
       id: 'dart-5',
       ordinal: 5,
       phase: 'Wings',
-      title: 'Fold a wing down',
-      instruction: 'Lay it flat, nose up, with the folded edge on the left. Fold the front wing over to the left, so its slanted top edge lies along the folded edge.',
+      title: 'Fold the front wing down',
+      instruction: 'Fold the front wing over to the left, so its slanted top edge lies along the folded edge of the body.',
       operations: ['valley-fold'],
       diagram: diagram(
         'Wing edge to the body edge',
@@ -113,8 +113,8 @@ const paperPlaneDart: ModelInput = {
       id: 'dart-6',
       ordinal: 6,
       phase: 'Wings',
-      title: 'Fold the other wing down',
-      instruction: 'Turn the plane over. Fold the other wing the same way, so it matches the first.',
+      title: 'Fold the back wing down',
+      instruction: 'Turn the plane over. Fold the back wing the same way, so it matches the front one.',
       operations: ['turn-over', 'valley-fold'],
       diagram: diagram(
         'The other wing to match',

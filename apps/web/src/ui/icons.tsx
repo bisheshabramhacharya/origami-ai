@@ -160,11 +160,21 @@ export const IconLook = (p: P) => (
   </Icon>
 )
 
+/** Shape by hand: an open hand, so the chip never reads as "done". */
+export const IconHand = (p: P) => (
+  <Icon {...p}>
+    <path d="M8 12.5V6.2a1.4 1.4 0 0 1 2.8 0V11" />
+    <path d="M10.8 10.5V4.9a1.4 1.4 0 0 1 2.8 0v5.6" />
+    <path d="M13.6 10.5V6.1a1.4 1.4 0 0 1 2.8 0v5.4" />
+    <path d="M16.4 11.2V8.6a1.4 1.4 0 0 1 2.8 0v5.1a6.8 6.8 0 0 1-6.8 6.8h-.9a6 6 0 0 1-4.6-2.2l-2.7-3.4a1.45 1.45 0 0 1 2.2-1.9L8 14.6" />
+  </Icon>
+)
+
 export const FOLD_ICON = {
   valley: IconValley,
   mountain: IconMountain,
   turn: IconTurn,
   rotate: IconRotate,
   still: IconLook,
-  done: IconCheck,
+  done: IconHand,
 } as const

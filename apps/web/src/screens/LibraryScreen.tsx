@@ -1,4 +1,4 @@
-import { type BuildBrief, type RankedOption, SEED_LIBRARY, findOptions, parseBriefHeuristic } from '@origami/core'
+import { type BuildBrief, SEED_LIBRARY, type SearchResults, findMatches, parseBriefHeuristic } from '@origami/core'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { type Course, FEATURED, OTHERS, PRACTICE, courseById, courseForModel, phaseOf } from '../lib/content'
 import { type Progress, latest } from '../lib/progress'
@@ -130,6 +130,7 @@ function cardHref(course: Course, progress: Progress): string {
 /** The fold in progress, as the library's hero: where you are, and one way back in. */
 function ContinueHero({ course, step }: { course: Course; step: number }) {
   const total = course.end + 1
+  // The saved step is the one the learner had open: the steps before it are done, and it is the one up next.
   const title = course.model.steps[step]?.title
   return (
     <article className="feature continuing">
@@ -140,12 +141,17 @@ function ContinueHero({ course, step }: { course: Course; step: number }) {
         <span className="eyebrow accent">Continue</span>
         <h2 className="serif">{course.name}</h2>
         <p className="continue-meta">
-          Step {step + 1} of {total} · {phaseOf(course, step).name}
+          {step} of {total} steps done · {phaseOf(course, step).name}
         </p>
         <span className="meter" aria-hidden="true">
           <i style={{ width: `${Math.round((step / total) * 100)}%` }} />
         </span>
-        {title ? <p>Next up: {title}.</p> : null}
+        {title ? (
+          <p className="continue-next">
+            <span>Next up · Step {step + 1}</span>
+            {title}
+          </p>
+        ) : null}
         <div className="feature-actions">
           <a className="btn primary feature-btn" href={href.fold(course.id, step)} aria-label={`Continue the ${course.noun} at step ${step + 1}`}>
             Continue
@@ -281,7 +287,7 @@ function Results({ query, refine }: { query: string; refine?: LibraryProps['refi
     }
   }, [query, local, refine])
 
-  const options: RankedOption[] = useMemo(() => findOptions(brief, SEED_LIBRARY, { limit: 6 }), [brief])
+  const { matches: options, related, open }: SearchResults = useMemo(() => findMatches(brief, SEED_LIBRARY, { limit: 6 }), [brief])
   return (
     <section className="results" aria-labelledby="results-title" aria-busy={looking}>
       <div className="results-head">
@@ -302,14 +308,24 @@ function Results({ query, refine }: { query: string; refine?: LibraryProps['refi
         <p className="note">Paper can’t do {brief.unparsed.join(' or ')}, so these leave it out.</p>
       ) : null}
       {options.length === 0 ? (
-        <p className="empty">Try asking with fewer limits, like more time or another kind of paper.</p>
+        <p className="empty">{related.length ? 'Try other words, or one of these.' : 'Try asking with fewer limits, like more time or another kind of paper.'}</p>
       ) : (
         <ul className="list">
           {options.map((o, i) => (
-            <ListRow key={o.model.id} course={courseForModel(o.model)} label={i === 0 ? 'Best match' : undefined} />
+            <ListRow key={o.model.id} course={courseForModel(o.model)} label={i === 0 && options.length > 1 && !open ? 'Best match' : undefined} />
           ))}
         </ul>
       )}
+      {related.length ? (
+        <div className="related">
+          <h3 className="section-label">{options.length ? 'You might also like' : 'Close to it'}</h3>
+          <ul className="list">
+            {related.map((o) => (
+              <ListRow key={o.model.id} course={courseForModel(o.model)} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   )
 }
