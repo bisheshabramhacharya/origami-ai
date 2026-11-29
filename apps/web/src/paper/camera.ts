@@ -38,7 +38,7 @@ export const RAISED = { az: -26, el: 40 }
 const FINISHED: Record<string, { az: number; el: number }> = {
   // The crane looks to +x: three quarters from the front and a little above, so both wings make a V
   // with the neck and the tail rising either side of it.
-  'origami-crane': { az: 66, el: 20 },
+  'origami-crane': { az: 106, el: 24 },
   // The plane flies to +x: three quarters from behind and above, so the folded dart shows its side
   // before the wings open, and the open wings show their tops.
   'paper-plane-dart': { az: -50, el: 30 },
