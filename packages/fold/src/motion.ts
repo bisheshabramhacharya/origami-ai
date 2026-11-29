@@ -1,6 +1,6 @@
 import { type Affine3, affineFromFaceMap, apply3, compose3, rotation3 } from './affine'
 import { type Vec3, centroid, dist3, lerp3, pointOnSegment, signedArea, sub3, v3 } from './geometry'
-import { bentMeshes } from './bend'
+import { bentMeshes, slideMeshes } from './bend'
 import type { DisplayMesh } from './display'
 import { geometryFromAngles } from './geometry-solve'
 import type { FoldAction, FoldKind } from './language'
@@ -61,7 +61,8 @@ export interface ActionMotion {
    * `displayMesh(stateAt(t))` at t = 0 and t = 1, and wherever the moving paper has no single straight
    * hinge. In between, moving faces are cut into strips along the hinge (each keeps its face's `index`,
    * `layer` and sheet coordinates) and curved, the far edge lagging behind. An approximate flap swings
-   * about its hinge rather than through it. See bend.ts.
+   * about its hinge rather than through it. A reverse fold swings round in the plane of the model
+   * instead, its layers opening a little on the way (`slideMeshes`). See bend.ts.
    */
   meshAt?(t: number): DisplayMesh
 }
@@ -237,6 +238,8 @@ export function actionMotion(
     ...(foldType ? { foldType } : {}),
     exact,
     stateAt,
-    meshAt: bentMeshes(stateAt, exact, foldType === 'mountain' ? -1 : 1),
+    meshAt:
+      ((kind === 'inside-reverse' || kind === 'outside-reverse') && slideMeshes(stateAt)) ||
+      bentMeshes(stateAt, exact, foldType === 'mountain' ? -1 : 1),
   }
 }

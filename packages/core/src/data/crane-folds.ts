@@ -8,8 +8,8 @@ const meet = (a: string, b: string) => ({ intersect: [{ crease: a }, { crease: b
 /** The centre line of the bird base, from its two points to its bottom. */
 const centreLine = { through: ['A', 'B'] as [string, string] }
 
-/** The fold angle of each wing hinge on the finished crane: 180 is folded flat, 90 stands straight out. */
-export const CRANE_WING_DEGREES = 90
+/** The fold angle of each wing hinge on the finished crane: 180 is folded flat, 90 stands straight out; 80 lifts the tips a little. */
+export const CRANE_WING_DEGREES = 80
 
 export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
   paper: { widthMm: 150, heightMm: 150 },
@@ -141,8 +141,8 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
         {
           kind: 'inside-reverse',
           name: 'r1',
-          note: 'The neck: the left long point goes up between the wings, 30° from upright.',
-          line: { pivot: 'DA', angleDeg: 15 },
+          note: 'The neck: the left long point goes up between the wings, 45° from upright.',
+          line: { pivot: 'DA', angleDeg: 22.5 },
           flap: 'D',
           moving: 'D',
         },
@@ -150,7 +150,7 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
           kind: 'inside-reverse',
           name: 'r2',
           note: 'The tail: the same on the right.',
-          line: { pivot: 'DA', angleDeg: -15 },
+          line: { pivot: 'DA', angleDeg: -22.5 },
           flap: 'B',
           moving: 'B',
         },

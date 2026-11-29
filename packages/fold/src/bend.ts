@@ -1,6 +1,6 @@
 import { type DisplayEdge, type DisplayFace, type DisplayMesh, type DisplayOptions, boxOfFaces, displayMesh, displayParts } from './display'
 import { type Vec2, type Vec3, add3, cross3, dist3, dot3, len3, lerp2, lerp3, norm3, scale3, signedArea, sub3, v3 } from './geometry'
-import { type FoldState, edgeFaces } from './state'
+import { type FoldState, edgeFaces, faceLevels } from './state'
 
 /**
  * Bending paper on the way, for display only. The verified states and `stateAt` are not changed:
@@ -297,5 +297,63 @@ export function bentMeshes(
       }
     }
     return { faces, edges, box: boxOfFaces(faces) }
+  }
+}
+
+/**
+ * Display only, not verified: a reverse fold, drawn as the person sees it done. The flap does not
+ * stand up off the table like a hinge: it swings round in the plane of the model, the short way,
+ * while its layers open a little and close again. Each moving point turns about the middle of the
+ * fold line, blended from its start (turned forward) to its end (turned back), so the flap keeps its
+ * length all the way. Null when the paper is not flat at both ends, or nothing moves.
+ */
+export function slideMeshes(
+  stateAt: (t: number) => FoldState,
+  options: DisplayOptions = {},
+): ((t: number) => DisplayMesh) | null {
+  const start = stateAt(0)
+  const end = stateAt(1)
+  const flatAt = (s: FoldState) => s.folded.every((p) => Math.abs(p.z) < 1e-3)
+  if (!flatAt(start) || !flatAt(end)) return null
+  const moves = start.folded.map((p, vi) => dist3(p, end.folded[vi]!) > EPS)
+  if (!moves.some(Boolean)) return null
+  const movingFaces = start.faces.map((face) => face.some((vi) => moves[vi]))
+  // The fold line: points of moving faces that stay. The flap turns about their middle.
+  const hinge = [...new Set(start.faces.flatMap((face, f) => (movingFaces[f] ? face.filter((vi) => !moves[vi]) : [])))]
+  if (hinge.length === 0) return null
+  const c = hinge.reduce((sum, vi) => add3(sum, scale3(start.folded[vi]!, 1 / hinge.length)), v3(0, 0, 0))
+  const movingVertices = moves.map((m, vi) => (m ? vi : -1)).filter((vi) => vi >= 0)
+  const mean = (ps: Vec3[]) => ps.reduce((sum, p) => add3(sum, scale3(p, 1 / ps.length)), v3(0, 0, 0))
+  const cs = sub3(mean(movingVertices.map((vi) => start.folded[vi]!)), c)
+  const ce = sub3(mean(movingVertices.map((vi) => end.folded[vi]!)), c)
+  const turn = Math.atan2(cs.x * ce.y - cs.y * ce.x, cs.x * ce.x + cs.y * ce.y)
+  const spin = (p: Vec3, a: number): Vec3 => {
+    const q = sub3(p, c)
+    return v3(c.x + q.x * Math.cos(a) - q.y * Math.sin(a), c.y + q.x * Math.sin(a) + q.y * Math.cos(a), 0)
+  }
+  // The layers open a little on the way: the upper half of the flap's layers lifts, the lower half drops.
+  const levels = faceLevels(start)
+  const flapLevels = levels.filter((_, f) => movingFaces[f]).sort((a, b) => a - b)
+  const middle = flapLevels[Math.floor(flapLevels.length / 2)] ?? 0
+  const side = new Map<number, number>()
+  start.faces.forEach((face, f) => {
+    if (!movingFaces[f]) return
+    for (const vi of face) if (!side.has(vi)) side.set(vi, levels[f]! >= middle ? 1 : -1)
+  })
+  return (t) => {
+    const u = Math.min(1, Math.max(0, t))
+    if (u === 0 || u === 1) return displayMesh(stateAt(u), options)
+    const state = stateAt(u)
+    const w = u * u * (3 - 2 * u)
+    const open = 0.04 * Math.sin(Math.PI * u)
+    state.folded = state.folded.map((p, vi) => {
+      if (!moves[vi]) return start.folded[vi]!
+      const a = spin(start.folded[vi]!, turn * u)
+      const b = spin(end.folded[vi]!, turn * (u - 1))
+      const q = lerp3(a, b, w)
+      const r = len3(sub3(start.folded[vi]!, c))
+      return v3(q.x, q.y, (side.get(vi) ?? 1) * open * r)
+    })
+    return displayMesh(state, options)
   }
 }

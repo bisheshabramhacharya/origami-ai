@@ -160,12 +160,12 @@ export function drawList(scene: Scene, view: View, theme: PaperTheme, fx: DrawEf
       const la = A.f.layer
       const lb = B.f.layer
       let aBelow: boolean
-      // Faces in one plane: stacked flat on the table, the higher layer is on top (the view is from
-      // above). Otherwise depth decides, and the layer breaks a tie.
-      const coplanar = Math.abs(vec.dot(A.f.n, B.f.n)) > 0.999 && Math.abs(da - db) < 0.35
+      // Depth decides. The engine lifts each layer off the one under it along the side it was stacked
+      // on, so stacked layers differ in depth too, also once a stack stands up or turns its underside
+      // to the viewer (an opened wing), where a higher layer number is not nearer. The layer only
+      // breaks a tie.
       const layered = la !== undefined && lb !== undefined && la !== lb
-      if (coplanar && layered && Math.abs(A.f.n[2]) > 0.7) aBelow = la! < lb!
-      else if (Math.abs(da - db) > 1e-4) aBelow = da < db
+      if (Math.abs(da - db) > 1e-4) aBelow = da < db
       else if (layered) aBelow = la! < lb!
       else continue
       if (aBelow) {
@@ -239,9 +239,13 @@ export function drawList(scene: Scene, view: View, theme: PaperTheme, fx: DrawEf
     const k = Math.abs(vec.dot(F[fi]!.f.n, view.c))
     return Math.max(0, Math.min(1, (k - 0.1) / 0.25))
   }
+  // Valley and mountain are said from the coloured side. A line on a face that shows its back reads
+  // the other way round: a valley seen from one side is a mountain from the other.
+  const back = new Array<boolean>(lines.length).fill(false)
   lines.forEach((l, li) => {
     if (owner[li]! >= 0) {
       l.fade = edgeFade(owner[li]!)
+      back[li] = !F[owner[li]!]!.facing
       return
     }
     let best = -1
@@ -255,10 +259,12 @@ export function drawList(scene: Scene, view: View, theme: PaperTheme, fx: DrawEf
       }
     }
     l.fade = edgeFade(best)
+    back[li] = best >= 0 && !F[best]!.facing
   })
+  const lineIndex = new Map(lines.map((l, li) => [l, li]))
   const lineOp = (l: (typeof lines)[number]): Op => ({
     op: 'line',
-    kind: l.t === 1 ? 'valley' : l.t === 2 ? 'mountain' : 'crease',
+    kind: l.t === 3 ? 'crease' : (l.t === 1) !== back[lineIndex.get(l)!]! ? 'valley' : 'mountain',
     a: view.project(l.a),
     b: view.project(l.b),
     alpha: (fx.lineAlpha ?? 1) * l.fade,

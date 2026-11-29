@@ -83,7 +83,7 @@ describe('what the renderer reads from a Step playback', () => {
   })
 
   it('an approximate crane fold bends and swings about its hinge instead of sliding through it', () => {
-    for (const [stepId, kind] of [['crane-10', 'petal'], ['crane-12', 'inside-reverse']] as const) {
+    for (const [stepId, kind] of [['crane-10', 'petal']] as const) {
       const motion = stepPlayback(crane, stepId)!.motions.find((m) => m.kind === kind)!
       expect(motion.exact).toBe(false)
       const mid = motion.meshAt!(0.5)
@@ -95,6 +95,18 @@ describe('what the renderer reads from a Step playback', () => {
       // Faces that do not move are drawn as they are.
       const moved = new Set(mid.faces.filter((f) => !rigid.faces.some((g) => g.index === f.index && g.points.length === f.points.length && g.points.every((p, k) => gap(p, f.points[k]!) < 1e-9))).map((f) => f.index))
       expect(moved.size, stepId).toBeLessThan(rigid.faces.length / 2)
+    }
+  })
+
+  it('a reverse fold swings round in the plane of the model: the neck stays near the table', () => {
+    const motion = stepPlayback(crane, 'crane-12')!.motions.find((m) => m.kind === 'inside-reverse')!
+    expect(motion.exact).toBe(false)
+    for (const t of [0.25, 0.5, 0.75]) {
+      const mid = motion.meshAt!(t)
+      expect(mid.faces.length).toBe(displayMesh(motion.stateAt(t)).faces.length)
+      // 75 mm long, opening only a little on the way.
+      expect(mid.box.maxZ - mid.box.minZ, `t=${t}`).toBeLessThan(8)
+      expect(mid.box.maxX - mid.box.minX, `t=${t}`).toBeGreaterThan(60)
     }
   })
 })
