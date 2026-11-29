@@ -46,12 +46,12 @@ export const AUDIENCE_LABELS: Record<Audience, string> = {
 }
 
 export function timeLabel(time: { min: number; max: number }): string {
-  return time.min === time.max ? `${time.min} min` : `${time.min}-${time.max} min`
+  return time.min === time.max ? `${time.min} min` : `${time.min}–${time.max} min`
 }
 
 export function paperLabel(paper: PaperSpec): string {
   const sheets = paper.sheets === 1 ? '1 sheet' : `${paper.sheets} sheets`
-  return `${sheets} ${PAPER_SHAPE_LABELS[paper.shape]} - ${paper.size}`
+  return `${sheets} ${PAPER_SHAPE_LABELS[paper.shape]}, ${paper.size}`
 }
 
 export function matchLabel(match: Match): string {

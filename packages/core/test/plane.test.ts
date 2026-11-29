@@ -25,13 +25,13 @@ import {
 const dart = () => getModel('paper-plane-dart', SEED_MODELS)!
 
 describe('the classic paper dart in the Library', () => {
-  it('is a six-Step origami Model on one sheet of US Letter printer paper', () => {
+  it('is a seven-Step origami Model on one sheet of US Letter printer paper', () => {
     const model = dart()
     expect(model).toBeDefined()
     expect(model.technique).toBe('origami')
     expect(model.objectTags).toEqual(expect.arrayContaining(['plane', 'airplane', 'vehicle']))
     expect(model.paper).toMatchObject({ sheets: 1, shape: 'letter', weight: 'printer' })
-    expect(model.steps.map((s) => s.ordinal)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(model.steps.map((s) => s.ordinal)).toEqual([1, 2, 3, 4, 5, 6, 7])
     expect(model.tools).toEqual([])
     expect(model.adhesives).toEqual([])
     expect(auditModel(model)).toEqual([])

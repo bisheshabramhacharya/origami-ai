@@ -18,13 +18,17 @@ export function TopBar({ left, title, right }: { left?: ReactNode; title?: React
   )
 }
 
-export function Facts({ course, compact = false }: { course: Course; compact?: boolean }) {
+export function Facts({ course, compact = false, short = false }: { course: Course; compact?: boolean; short?: boolean }) {
   const steps = course.end + 1
   if (compact)
     return (
       <p className="facts-line">
         {steps} steps<span aria-hidden="true"> · </span>
-        {course.minutes} min<span aria-hidden="true"> · </span>
+        {short ? null : (
+          <>
+            {course.minutes} min<span aria-hidden="true"> · </span>
+          </>
+        )}
         {course.level}
       </p>
     )
@@ -47,10 +51,11 @@ export function CourseArt({ course, width, height, className, step }: { course: 
   const at = step ?? (lastOfModel ? course.model.steps.length : course.end)
   const spec = useMemo<StillSpec>(() => ({ model: course.model, step: at, margin: 1.32 }), [course.model, at])
   if (!course.moving) {
+    // The finished model as a paper cut-out; a step in progress as that step's picture.
     const diagram = step !== undefined ? course.model.steps[step]?.diagram ?? course.model.preview : course.model.preview
     return (
       <span className={`art-diagram ${className ?? ''}`}>
-        <DiagramArt diagram={diagram} />
+        <DiagramArt diagram={diagram} mode={step !== undefined ? 'step' : 'thumb'} weight={course.model.paper.weight} />
       </span>
     )
   }

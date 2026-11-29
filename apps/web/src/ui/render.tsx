@@ -1,10 +1,11 @@
 // How pictures of the paper get onto a screen. The app draws stills as inline SVG and the stage on a
 // canvas; the picture checks swap in their own renderers (no DOM there), through this context.
-import { type Diagram, renderDiagram } from '@origami/core'
+import type { Diagram, PaperWeight } from '@origami/core'
 import { type ReactNode, createContext, useContext, useMemo } from 'react'
 import type { Course } from '../lib/content'
 import type { MotionInfo, Player } from '../paper/player'
 import { type StillRequest, stillSVG } from '../paper/still'
+import { type PaperArtMode, paperArtSVG } from './paperArt'
 
 export type StillSpec = Omit<StillRequest, 'width' | 'height'>
 
@@ -70,25 +71,13 @@ export function Stage(p: StageProps) {
   return <>{useRenderers().stage(p)}</>
 }
 
-// ---------- step diagrams, for Models without moving paper ----------
+// ---------- pictures for Models without moving paper ----------
 
-const DIAGRAM_COLOURS: Array<[RegExp, string]> = [
-  [/#2563eb/g, '#1E1D1A'],
-  [/#dc2626/g, '#1E1D1A'],
-  [/#9ca3af/g, '#9A9483'],
-  [/#374151/g, '#57534B'],
-  [/#111827/g, '#1E1D1A'],
-  [/#e5e7eb/g, '#DCD6C8'],
-  [/#ffffff/g, '#F6F3EC'],
-]
-
-/** A library diagram in the brand's colours, as an image (its text is escaped by renderDiagram). */
-export function DiagramArt({ diagram, className, label }: { diagram: Diagram; className?: string; label?: string }) {
-  const src = useMemo(() => {
-    let svg = renderDiagram(diagram)
-    for (const [from, to] of DIAGRAM_COLOURS) svg = svg.replace(from, to)
-    svg = svg.replace('<svg ', '<svg font-family="Inter, system-ui, sans-serif" ')
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-  }, [diagram])
+/**
+ * A library diagram drawn as paper on the mat (see paperArt.ts), as an image. `thumb` is the finished
+ * model as a small cut-out; `step` keeps the fold lines, arrows and labels of a step diagram.
+ */
+export function DiagramArt({ diagram, className, label, mode = 'step', weight }: { diagram: Diagram; className?: string; label?: string; mode?: PaperArtMode; weight?: PaperWeight }) {
+  const src = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(paperArtSVG(diagram, { mode, weight }))}`, [diagram, mode, weight])
   return <img className={`diagram-art ${className ?? ''}`} src={src} alt={label ?? ''} />
 }

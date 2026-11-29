@@ -35,13 +35,19 @@ export function DoneScreen({ course, minutes }: { course: Course; minutes?: numb
                 Next: {next.name}
               </a>
             ) : (
-              <a className="btn primary" href={href.prepare(course.id)}>
-                Fold another
+              <a className="btn primary" href={href.library()}>
+                Choose another
               </a>
             )}
-            <a className="btn quiet" href={href.library()}>
-              Library
-            </a>
+            {next ? (
+              <a className="btn quiet" href={href.library()}>
+                Library
+              </a>
+            ) : (
+              <a className="btn quiet" href={href.prepare(course.id)}>
+                Fold it again
+              </a>
+            )}
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import type { Operation } from '@origami/core'
 import { type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { type Course, phaseOf, phasesFor, tipFor } from '../lib/content'
 import { href } from '../lib/route'
@@ -20,8 +21,57 @@ const KIND_LABEL: Record<string, string> = {
   'turn-over': 'Turn over',
   rotate: 'Turn the paper',
   open: 'Open',
-  still: 'Look',
-  done: 'Finished',
+  still: 'Get ready',
+  done: 'Shape by hand',
+}
+
+/** The same moves as words in a sentence, for the slider's spoken value ("Move 2 of 5: unfold"). */
+const KIND_WORDS: Record<string, string> = {
+  valley: 'valley fold',
+  mountain: 'mountain fold',
+  collapse: 'collapse',
+  squash: 'squash fold',
+  petal: 'petal fold',
+  'inside-reverse': 'reverse fold',
+  'outside-reverse': 'outside reverse fold',
+  unfold: 'unfold',
+  'turn-over': 'turn the paper over',
+  rotate: 'turn the paper around',
+  open: 'open it out',
+}
+
+/** For Models without moving paper: the Step's main move, from the Operations it declares. */
+const OPERATION_CHIP: Array<[Operation, string, FoldSymbol]> = [
+  ['reverse-fold', 'Reverse fold', 'valley'],
+  ['petal-fold', 'Petal fold', 'valley'],
+  ['squash-fold', 'Squash fold', 'valley'],
+  ['mountain-fold', 'Mountain fold', 'mountain'],
+  ['valley-fold', 'Valley fold', 'valley'],
+  ['kite-fold', 'Valley fold', 'valley'],
+  ['crimp-fold', 'Crimp fold', 'valley'],
+  ['pleat-fold', 'Pleat fold', 'valley'],
+  ['rabbit-ear-fold', 'Rabbit ear', 'valley'],
+  ['blintz-fold', 'Valley fold', 'valley'],
+  ['collapse', 'Collapse', 'valley'],
+  ['fold', 'Fold', 'valley'],
+  ['turn-over', 'Turn over', 'turn'],
+  ['rotate', 'Turn the paper', 'rotate'],
+  ['cut', 'Cut', 'still'],
+  ['score', 'Score', 'still'],
+  ['glue', 'Glue', 'still'],
+  ['tape', 'Tape', 'still'],
+  ['assemble', 'Put together', 'still'],
+  ['insert', 'Slot in', 'still'],
+  ['tuck', 'Tuck in', 'still'],
+  ['open', 'Open', 'still'],
+  ['shape', 'Shape', 'still'],
+]
+
+type FoldSymbol = keyof typeof FOLD_ICON
+
+function chipForStep(operations: Operation[]): { label: string; symbol: FoldSymbol } {
+  for (const [op, label, symbol] of OPERATION_CHIP) if (operations.includes(op)) return { label, symbol }
+  return { label: 'Get ready', symbol: 'still' }
 }
 
 const SPEEDS = [0.5, 1, 1.5]
@@ -147,6 +197,10 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
   const ChipIcon = FOLD_ICON[symbol]
   const moves = motion?.count ?? 1
   const toggleLabel = playing ? 'Pause' : 'Play'
+  const moveIndex = motion?.index ?? 0
+  const moveText = `Move ${moveIndex + 1} of ${moves}: ${KIND_WORDS[motion?.kind ?? ''] ?? s.title.toLowerCase()}`
+  const fallbackChip = paper ? null : chipForStep(s.operations)
+  const FallbackIcon = fallbackChip ? FOLD_ICON[fallbackChip.symbol] : null
 
   return (
     <main className="screen fold" data-screen="fold">
@@ -212,17 +266,22 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
               {si < model.steps.length - 1 ? <GoalPicture spec={goalSpec} /> : null}
             </>
           ) : (
-            <div className="stage-diagram">
-              <DiagramArt diagram={s.diagram} label={s.diagram.caption ?? s.title} />
-            </div>
+            <>
+              <div className="stage-diagram">
+                <DiagramArt diagram={s.diagram} label={s.diagram.caption ?? s.title} weight={model.paper.weight} />
+              </div>
+              {fallbackChip && FallbackIcon ? (
+                <div className="fold-chip">
+                  <FallbackIcon size={22} />
+                  <span>{fallbackChip.label}</span>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
 
         <div className="panel">
           <div className="card">
-            <span className="eyebrow card-eyebrow">
-              {phase.name} · Step {si + 1} of {n}
-            </span>
             <h1 tabIndex={-1}>{s.title}</h1>
             <p className="instr">{s.instruction}</p>
             {tip ? (
@@ -230,7 +289,6 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
                 <b>Tip.</b> {tip}
               </p>
             ) : null}
-            {motion && !motion.exact ? <p className="note">This move is shown simply. Real paper bends a little more.</p> : null}
 
             {paper && !motion?.symbol.match(/^(still|done)$/) ? (
               <div className="player">
@@ -246,6 +304,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(initialProgress * 100)}
+                  aria-valuetext={moveText}
                   style={{ ['--p' as string]: `${(initialProgress * 100).toFixed(2)}%` }}
                   onKeyDown={onRulerKey}
                   onPointerDown={(e) => {

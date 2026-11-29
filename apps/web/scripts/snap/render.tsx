@@ -37,6 +37,8 @@ interface Page {
   name: string
   group: string
   viewport: Viewport
+  /** The system appearance the page is drawn in. */
+  scheme: 'light' | 'dark'
   html: string
   /** Full page height (library) or one screen. */
   full: boolean
@@ -108,19 +110,19 @@ function StageImg({ course, step, finished, moment, inset }: StageProps) {
 
 const renderers: Renderers = { still: (p) => <StillImg {...p} />, stage: (p) => <StageImg {...p} /> }
 
-function page(name: string, group: string, vp: Viewport, el: ReactElement, full = false) {
+function page(name: string, group: string, vp: Viewport, el: ReactElement, full = false, scheme: 'light' | 'dark' = 'light') {
   viewport = vp
   const body = renderToString(<RenderProvider value={renderers}>{el}</RenderProvider>)
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>/*CSS*/</style></head><body><div id="root">${body}</div></body></html>`
   const file = `html/${vp}-${name}.html`
   writeFileSync(join(out, file), html)
-  pages.push({ name, group, viewport: vp, html: file, full })
+  pages.push({ name, group, viewport: vp, scheme, html: file, full })
 }
 
 const noop = () => {}
 const crane = courseById('origami-crane')!
 const dart = courseById('paper-plane-dart')!
-const progress: Progress = { 'origami-crane': { step: 6, at: 1 } }
+const progress: Progress = { 'origami-crane': { step: 8, at: 1 } }
 
 for (const vp of ['phone', 'desktop'] as const) {
   page('library', 'screens', vp, <LibraryScreen progress={progress} onSearch={noop} />, true)
@@ -141,15 +143,28 @@ for (const course of [crane, dart]) {
   }
 }
 
-// Desktop: steps 1, 5, 9 and the last of the crane.
-for (const si of [0, 4, 8, crane.end]) {
+// Desktop: the first step, the square base, the first petal fold and the last step of the crane.
+for (const si of [0, 6, 10, crane.end]) {
   const n = String(si + 1).padStart(2, '0')
   page(`fold-crane-${n}`, 'fold-desktop', 'desktop', <FoldScreen course={crane} step={si} navigate={noop} moment={{ move: 0, at: 0, playing: false }} />)
 }
 
-// A non-moving model, for the step-diagram layout.
+// A non-moving model, for the step-diagram layout, and its finished picture.
 const other = courseById('jumping-frog') ?? null
-if (other) page('fold-other-01', 'screens', 'phone', <FoldScreen course={other} step={0} navigate={noop} />)
+if (other) {
+  page('fold-other-01', 'screens', 'phone', <FoldScreen course={other} step={0} navigate={noop} />)
+  page('fold-other-03', 'screens', 'phone', <FoldScreen course={other} step={2} navigate={noop} />)
+  page('done-other', 'screens', 'phone', <DoneScreen course={other} minutes={9} />)
+}
+
+// Dark appearance: the main screens, with the system set to dark.
+for (const vp of ['phone', 'desktop'] as const) {
+  page('dark-library', 'dark', vp, <LibraryScreen progress={progress} onSearch={noop} />, true, 'dark')
+  page('dark-prepare-crane', 'dark', vp, <PrepareScreen course={crane} back="#/" />, false, 'dark')
+  page('dark-fold-crane-08', 'dark', vp, <FoldScreen course={crane} step={7} navigate={noop} moment={{ move: 0, at: 0, playing: false }} />, false, 'dark')
+  page('dark-done-crane', 'dark', vp, <DoneScreen course={crane} minutes={14} />, false, 'dark')
+}
+if (other) page('dark-fold-other-01', 'dark', 'phone', <FoldScreen course={other} step={0} navigate={noop} />, false, 'dark')
 
 writeFileSync(join(out, 'manifest.json'), JSON.stringify({ web, pages, assets }, null, 1))
 console.log(`${pages.length} pages, ${assets.length} pictures -> ${out}`)

@@ -37,7 +37,7 @@ export function PrepareScreen({ course, back }: { course: Course; back: string }
             <Still spec={spec} width={560} height={420} />
           ) : (
             <span className="art-diagram big">
-              <DiagramArt diagram={model.steps[0]?.diagram ?? model.preview} />
+              <DiagramArt diagram={model.steps[0]?.diagram ?? model.preview} weight={model.paper.weight} />
             </span>
           )}
         </div>

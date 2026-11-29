@@ -1,7 +1,7 @@
 import type { FoldSequenceInput } from '@origami/fold'
 
 /**
- * The crane's exact folds, one group per Step, in the fold language. 150 mm kami, coloured side
+ * The crane's exact folds, one group per Step (one move a learner can make from one screen), in the fold language. 150 mm kami, coloured side
  * up. Corners: A top left, B top right, C bottom right, D bottom left (on the flat sheet).
  */
 const meet = (a: string, b: string) => ({ intersect: [{ crease: a }, { crease: b }] as [{ crease: string }, { crease: string }] })
@@ -14,6 +14,7 @@ export const CRANE_WING_DEGREES = 80
 export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
   paper: { widthMm: 150, heightMm: 150 },
   steps: [
+    // Creases
     { step: 'crane-1', actions: [] },
     {
       step: 'crane-2',
@@ -29,18 +30,24 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
         { kind: 'unfold', creases: ['d2'] },
       ],
     },
+    { step: 'crane-4', actions: [{ kind: 'turn-over' }] },
     {
-      step: 'crane-4',
+      step: 'crane-5',
       actions: [
-        { kind: 'turn-over' },
         { kind: 'valley', name: 'b1', line: { bring: 'A', to: 'D' }, note: 'In half, top edge to bottom edge.' },
         { kind: 'unfold', creases: ['b1'] },
+      ],
+    },
+    {
+      step: 'crane-6',
+      actions: [
         { kind: 'valley', name: 'b2', line: { bring: 'A', to: 'B' }, note: 'In half the other way.' },
         { kind: 'unfold', creases: ['b2'] },
       ],
     },
+    // Square base
     {
-      step: 'crane-5',
+      step: 'crane-7',
       actions: [
         {
           kind: 'collapse',
@@ -54,8 +61,9 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
         { kind: 'rotate', degrees: -135, note: 'Hinge (the centre O) at the top, open end down.' },
       ],
     },
+    // Bird base
     {
-      step: 'crane-6',
+      step: 'crane-8',
       actions: [
         {
           kind: 'valley',
@@ -67,11 +75,11 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
       ],
     },
     {
-      step: 'crane-7',
+      step: 'crane-9',
       actions: [{ kind: 'valley', name: 'k2', line: { bringEdge: ['C', 'CD'], to: { crease: 'd1' } }, layers: 'top' }],
     },
     {
-      step: 'crane-8',
+      step: 'crane-10',
       actions: [
         {
           kind: 'valley',
@@ -89,7 +97,7 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
       ],
     },
     {
-      step: 'crane-9',
+      step: 'crane-11',
       actions: [
         {
           kind: 'petal',
@@ -106,15 +114,20 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
       ],
     },
     {
-      step: 'crane-10',
+      step: 'crane-12',
       actions: [
         { kind: 'turn-over' },
         { kind: 'valley', name: 'k3', line: { bringEdge: ['A', 'AB'], to: { crease: 'd1' } }, layers: 'top' },
         { kind: 'valley', name: 'k4', line: { bringEdge: ['A', 'DA'], to: { crease: 'd1' } }, layers: 'top' },
+      ],
+    },
+    {
+      step: 'crane-13',
+      actions: [
         {
           kind: 'petal',
           keep: 'C',
-          note: 'The top fold t1 already went through the back layers in Step 8, so its crease is there.',
+          note: 'The top fold t1 already went through the back layers in Step 10, so its crease is there.',
           set: [
             { crease: 't1', assignment: 'V', from: { intersect: [{ crease: 'k3' }, { crease: 'b2' }] }, to: { intersect: [{ crease: 'k4' }, { crease: 'b1' }] } },
             { crease: 'k3', assignment: 'M' },
@@ -125,18 +138,24 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
         },
       ],
     },
+    // Shape
     {
-      step: 'crane-11',
+      step: 'crane-14',
       actions: [
         { kind: 'valley', name: 'n1', line: { bringEdge: ['D', meet('k4', 'b1')], to: centreLine }, layers: 'top' },
         { kind: 'valley', name: 'n2', line: { bringEdge: ['B', meet('k3', 'b2')], to: centreLine }, layers: 'top' },
+      ],
+    },
+    {
+      step: 'crane-15',
+      actions: [
         { kind: 'turn-over' },
         { kind: 'valley', name: 'n3', line: { bringEdge: ['B', meet('k1', 'b1')], to: centreLine }, layers: 'top' },
         { kind: 'valley', name: 'n4', line: { bringEdge: ['D', meet('k2', 'b2')], to: centreLine }, layers: 'top' },
       ],
     },
     {
-      step: 'crane-12',
+      step: 'crane-16',
       actions: [
         {
           kind: 'inside-reverse',
@@ -157,7 +176,7 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
       ],
     },
     {
-      step: 'crane-13',
+      step: 'crane-17',
       actions: [
         {
           kind: 'inside-reverse',
@@ -167,6 +186,11 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
           flap: 'D',
           moving: 'D',
         },
+      ],
+    },
+    {
+      step: 'crane-18',
+      actions: [
         {
           kind: 'valley',
           name: 'w1',
@@ -175,6 +199,11 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
           moving: 'C',
           layers: 'top',
         },
+      ],
+    },
+    {
+      step: 'crane-19',
+      actions: [
         { kind: 'turn-over' },
         {
           kind: 'valley',
@@ -184,6 +213,11 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
           moving: 'A',
           layers: 'top',
         },
+      ],
+    },
+    {
+      step: 'crane-20',
+      actions: [
         { kind: 'turn-over' },
         {
           kind: 'open',
@@ -194,8 +228,8 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
       ],
     },
     {
-      step: 'crane-14',
-      note: 'The 3D view keeps the body flat. You round it by hand: pull the wings apart gently and blow into the hole underneath.',
+      step: 'crane-21',
+      note: 'The 3D view keeps the body flat. You round it by hand: pull the wings gently apart so the body puffs out.',
       actions: [],
     },
   ],

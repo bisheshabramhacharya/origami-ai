@@ -187,6 +187,10 @@ export const StepSchema = z.object({
   commonMistakes: z.array(z.string()).default([]),
   operations: z.array(OperationSchema).min(1),
   durationSeconds: z.number().int().min(5).default(45),
+  /** The part of the Model this Step belongs to, as a learner would name it ("Square base"). Optional. */
+  phase: z.string().min(1).optional(),
+  /** One short tip about the hands, shown with the Step. Optional. */
+  tip: z.string().min(1).optional(),
 })
 export type Step = z.infer<typeof StepSchema>
 

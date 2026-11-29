@@ -26,17 +26,21 @@ const typesOf = (model: typeof crane, stepId: string) => stepPlayback(model, ste
 describe('what the renderer reads from a Step playback', () => {
   it('each motion carries the type of fold its action makes', () => {
     expect(typesOf(crane, 'crane-2')).toEqual(['valley', undefined])
-    expect(typesOf(crane, 'crane-4')).toEqual(['turn', 'valley', undefined, 'valley', undefined])
+    expect(typesOf(crane, 'crane-4')).toEqual(['turn'])
+    expect(typesOf(crane, 'crane-5')).toEqual(['valley', undefined])
     // The square base: the collapse's first folded crease (d2) is a valley; then the model turns.
-    expect(typesOf(crane, 'crane-5')).toEqual(['valley', 'rotate'])
-    expect(typesOf(crane, 'crane-9')).toEqual(['valley'])
-    expect(typesOf(crane, 'crane-12')).toEqual(['valley', 'valley'])
-    expect(typesOf(crane, 'crane-13')).toEqual(['valley', 'valley', 'turn', 'valley', 'turn', undefined])
+    expect(typesOf(crane, 'crane-7')).toEqual(['valley', 'rotate'])
+    expect(typesOf(crane, 'crane-11')).toEqual(['valley'])
+    expect(typesOf(crane, 'crane-16')).toEqual(['valley', 'valley'])
+    expect(typesOf(crane, 'crane-17')).toEqual(['valley'])
+    expect(typesOf(crane, 'crane-18')).toEqual(['valley'])
+    expect(typesOf(crane, 'crane-19')).toEqual(['turn', 'valley'])
+    expect(typesOf(crane, 'crane-20')).toEqual(['turn', undefined])
     expect(typesOf(dart, 'dart-4')).toEqual(['mountain'])
   })
 
   it('each face of the display mesh has its layer: in the bird base a face on top has a higher layer than the faces under it', () => {
-    const birdBase = foldedStateForStep(crane, 'crane-10')!
+    const birdBase = foldedStateForStep(crane, 'crane-13')!
     const mesh = displayMesh(birdBase)
     let stacks = 0
     for (const face of mesh.faces) {
@@ -83,7 +87,7 @@ describe('what the renderer reads from a Step playback', () => {
   })
 
   it('an approximate crane fold bends and swings about its hinge instead of sliding through it', () => {
-    for (const [stepId, kind] of [['crane-10', 'petal']] as const) {
+    for (const [stepId, kind] of [['crane-13', 'petal']] as const) {
       const motion = stepPlayback(crane, stepId)!.motions.find((m) => m.kind === kind)!
       expect(motion.exact).toBe(false)
       const mid = motion.meshAt!(0.5)
@@ -99,7 +103,7 @@ describe('what the renderer reads from a Step playback', () => {
   })
 
   it('a reverse fold swings round in the plane of the model: the neck stays near the table', () => {
-    const motion = stepPlayback(crane, 'crane-12')!.motions.find((m) => m.kind === 'inside-reverse')!
+    const motion = stepPlayback(crane, 'crane-16')!.motions.find((m) => m.kind === 'inside-reverse')!
     expect(motion.exact).toBe(false)
     for (const t of [0.25, 0.5, 0.75]) {
       const mid = motion.meshAt!(t)

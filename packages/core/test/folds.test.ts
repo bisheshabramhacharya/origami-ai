@@ -28,10 +28,10 @@ describe('fold sequences on Models', () => {
     expect(foldModel(crane)?.ok).toBe(true)
   })
 
-  it('gives the folded state for each of the crane Steps 1 to 4', () => {
+  it('gives the folded state for each of the crane creasing Steps, 1 to 6', () => {
     const states = foldedStates(crane)
-    for (const id of ['crane-1', 'crane-2', 'crane-3', 'crane-4']) expect(states.has(id), id).toBe(true)
-    const step4 = foldedStateForStep(crane, 'crane-4')!
+    for (const id of ['crane-1', 'crane-2', 'crane-3', 'crane-4', 'crane-5', 'crane-6']) expect(states.has(id), id).toBe(true)
+    const step4 = foldedStateForStep(crane, 'crane-6')!
     // Still a flat 150 mm square, now with four creases through the centre.
     expect(area(outline(step4))).toBeCloseTo(150 * 150, 6)
     const named = new Set(step4.edges.flatMap((e) => e.creases))
@@ -42,25 +42,25 @@ describe('fold sequences on Models', () => {
     expect(foldedStateBeforeStep(crane, 'crane-1')!.faces).toHaveLength(1)
   })
 
-  it('gives the square base for Step 5: a 75 mm diamond of 8 stacked triangles', () => {
-    const step5 = foldedStateForStep(crane, 'crane-5')!
+  it('gives the square base for Step 7: a 75 mm diamond of 8 stacked triangles', () => {
+    const step5 = foldedStateForStep(crane, 'crane-7')!
     expect(step5.faces).toHaveLength(8)
     expect(area(outline(step5))).toBeCloseTo(75 * 75, 6)
     expect(checkState(step5)).toEqual([])
   })
 
-  it('folds the kites and the top point on the front flap (Steps 6 to 8), then opens them again', () => {
-    for (const id of ['crane-6', 'crane-7', 'crane-8']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
-    const step8 = foldedStateForStep(crane, 'crane-8')!
+  it('folds the kites and the top point on the front flap (Steps 8 to 10), then opens them again', () => {
+    for (const id of ['crane-8', 'crane-9', 'crane-10']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
+    const step8 = foldedStateForStep(crane, 'crane-10')!
     expect(area(outline(step8))).toBeCloseTo(75 * 75, 6)
     const flat = step8.edges.filter((e) => e.creases.some((c) => ['k1', 'k2', 't1'].includes(c)))
     expect(flat.length).toBeGreaterThan(0)
     expect(flat.every((e) => e.assignment === 'F')).toBe(true)
   })
 
-  it('folds the bird base in Steps 9 and 10: a 150 mm long diamond, the same front and back', () => {
-    const step9 = foldedStateForStep(crane, 'crane-9')!
-    const step10 = foldedStateForStep(crane, 'crane-10')!
+  it('folds the bird base in Steps 11 to 13: a 150 mm long diamond, the same front and back', () => {
+    const step9 = foldedStateForStep(crane, 'crane-11')!
+    const step10 = foldedStateForStep(crane, 'crane-13')!
     expect(checkState(step9)).toEqual([])
     expect(checkState(step10)).toEqual([])
     const height = (s: typeof step9) => {
@@ -69,23 +69,23 @@ describe('fold sequences on Models', () => {
     }
     expect(height(step9)).toBeCloseTo(150, 6)
     expect(height(step10)).toBeCloseTo(150, 6)
-    for (const id of ['crane-9', 'crane-10']) expect(crane.steps.find((s) => s.id === id)!.operations).toContain('petal-fold')
+    for (const id of ['crane-11', 'crane-13']) expect(crane.steps.find((s) => s.id === id)!.operations).toContain('petal-fold')
   })
 
-  it('thins the body and folds the neck, tail and head in Steps 11 to 13', () => {
-    for (const id of ['crane-11', 'crane-12', 'crane-13']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
+  it('thins the body and folds the neck, tail and head in Steps 14 to 17', () => {
+    for (const id of ['crane-14', 'crane-15', 'crane-16', 'crane-17']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
     const width = (id: string) => {
       const xs = outline(foldedStateForStep(crane, id)!).map((p) => p.x)
       return Math.max(...xs) - Math.min(...xs)
     }
-    expect(width('crane-11')).toBeLessThan(width('crane-10'))
+    expect(width('crane-15')).toBeLessThan(width('crane-13'))
     // Neck and tail go up and out: the model is wider than the thin body again.
-    expect(width('crane-12')).toBeGreaterThan(width('crane-11'))
-    for (const id of ['crane-12', 'crane-13']) expect(crane.steps.find((s) => s.id === id)!.operations).toContain('reverse-fold')
+    expect(width('crane-16')).toBeGreaterThan(width('crane-15'))
+    for (const id of ['crane-16', 'crane-17']) expect(crane.steps.find((s) => s.id === id)!.operations).toContain('reverse-fold')
   })
 
-  it('opens both wings level and symmetric at the end of Step 13, each turned on its hinge to the set angle', () => {
-    const state = foldedStateForStep(crane, 'crane-13')!
+  it('opens both wings level and symmetric at the end of Step 20, each turned on its hinge to the set angle', () => {
+    const state = foldedStateForStep(crane, 'crane-20')!
     expect(isFlat(state)).toBe(false)
     expect(checkState(state)).toEqual([])
     const p = (name: string) => foldedPositionOf(state, state.points[name]!)!
@@ -115,12 +115,12 @@ describe('fold sequences on Models', () => {
     }
   })
 
-  it('Step 14 keeps the state of Step 13, with a note that the body is rounded by hand', () => {
-    expect(foldedStateForStep(crane, 'crane-14')).toBe(foldedStateForStep(crane, 'crane-13'))
-    const step14 = crane.foldSequence!.steps.find((s) => s.step === 'crane-14')!
+  it('The last Step keeps the state of the one before, with a note that the body is rounded by hand', () => {
+    expect(foldedStateForStep(crane, 'crane-21')).toBe(foldedStateForStep(crane, 'crane-20'))
+    const step14 = crane.foldSequence!.steps.find((s) => s.step === 'crane-21')!
     expect(step14.actions).toEqual([])
     expect(step14.note).toMatch(/by hand/)
-    // The fold sequence covers all 14 Steps.
+    // The fold sequence covers every Step.
     expect(crane.foldSequence!.steps.map((s) => s.step)).toEqual(crane.steps.map((s) => s.id))
   })
 

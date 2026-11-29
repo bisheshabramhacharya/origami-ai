@@ -1,5 +1,6 @@
 // Where the learner got to in each course, kept in this browser only.
-const KEY = 'origami-progress-v1'
+// v2: the crane and the plane have one move per Step now, so places saved under v1 point at other Steps.
+const KEY = 'origami-progress-v2'
 
 export interface Place {
   /** Step index the learner was on. */

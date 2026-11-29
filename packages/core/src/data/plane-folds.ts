@@ -51,6 +51,11 @@ export const DART_FOLD_SEQUENCE: FoldSequenceInput = {
           layers: 'above',
           note: 'The front wing down: its slanted top edge onto the bottom edge of the body.',
         },
+      ],
+    },
+    {
+      step: 'dart-6',
+      actions: [
         { kind: 'turn-over' },
         {
           kind: 'valley',
@@ -63,7 +68,7 @@ export const DART_FOLD_SEQUENCE: FoldSequenceInput = {
       ],
     },
     {
-      step: 'dart-6',
+      step: 'dart-7',
       actions: [{ kind: 'open', creases: ['w1', 'w2'], degrees: DART_WING_DEGREES, note: 'Both wings out at a right angle to the body.' }],
     },
   ],
