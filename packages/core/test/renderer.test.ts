@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { displayMesh, stackAt } from '@origami/fold'
+import { type DisplayMesh, displayMesh, stackAt } from '@origami/fold'
 import { foldedStateForStep, getModel, stepPlayback, SEED_MODELS } from '../src'
 
 const crane = getModel('origami-crane')!
 const dart = getModel('paper-plane-dart', SEED_MODELS)!
+const len = (a: { x: number; y: number; z: number }) => Math.hypot(a.x, a.y, a.z)
+const gap = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+const area = (poly: Array<{ x: number; y: number }>) =>
+  Math.abs(poly.reduce((s, p, i) => s + p.x * poly[(i + 1) % poly.length]!.y - poly[(i + 1) % poly.length]!.x * p.y, 0)) / 2
+const numbers = (mesh: DisplayMesh) => [
+  ...mesh.faces.flatMap((f) => [...f.points.flatMap((p) => [p.x, p.y, p.z]), ...f.flat.flatMap((p) => [p.x, p.y]), f.normal.x, f.normal.y, f.normal.z, f.layer]),
+  ...mesh.edges.flatMap((e) => [e.from.x, e.from.y, e.from.z, e.to.x, e.to.y, e.to.z]),
+  ...Object.values(mesh.box),
+]
+function expectSameMesh(a: DisplayMesh, b: DisplayMesh, what: string) {
+  expect(a.faces.length, what).toBe(b.faces.length)
+  expect(a.edges.length, what).toBe(b.edges.length)
+  const x = numbers(a)
+  const y = numbers(b)
+  expect(x.length, what).toBe(y.length)
+  expect(Math.max(...x.map((v, i) => Math.abs(v - y[i]!))), what).toBeLessThan(1e-6)
+}
 const typesOf = (model: typeof crane, stepId: string) => stepPlayback(model, stepId)!.motions.map((m) => m.foldType)
 
 describe('what the renderer reads from a Step playback', () => {
@@ -34,5 +51,50 @@ describe('what the renderer reads from a Step playback', () => {
     expect(stacks).toBeGreaterThan(5)
     // The lowest layer is 0.
     expect(Math.min(...mesh.faces.map((f) => f.layer))).toBe(0)
+  })
+
+  it('every crane and dart motion has a bending mesh that starts and ends at the verified states and keeps the sheet', () => {
+    for (const model of [crane, dart]) {
+      for (const step of model.foldSequence!.steps) {
+        stepPlayback(model, step.step)!.motions.forEach((motion, i) => {
+          const what = `${step.step} ${i + 1} ${motion.kind}`
+          expect(motion.meshAt, what).toBeDefined()
+          expectSameMesh(motion.meshAt!(0), displayMesh(motion.stateAt(0)), `${what} t=0`)
+          expectSameMesh(motion.meshAt!(1), displayMesh(motion.stateAt(1)), `${what} t=1`)
+          for (const t of [0.3, 0.5]) {
+            const mesh = motion.meshAt!(t)
+            const plain = displayMesh(motion.stateAt(t))
+            expect(numbers(mesh).every(Number.isFinite), `${what} t=${t}`).toBe(true)
+            expect(mesh.faces.length, `${what} t=${t}`).toBeGreaterThanOrEqual(plain.faces.length)
+            // The strips of each face cover exactly that face on the sheet, at its layer.
+            plain.faces.forEach((face) => {
+              const parts = mesh.faces.filter((f) => f.index === face.index)
+              expect(Math.abs(parts.reduce((s, f) => s + area(f.flat), 0) - area(face.flat)), `${what} face ${face.index}`).toBeLessThan(1e-6)
+              for (const part of parts) {
+                expect(part.layer, what).toBe(face.layer)
+                // (The plain blend can squash a face to a line, which has no normal; a strip always has one.)
+                if (len(face.normal) > 0.5) expect(len(part.normal), `${what} face ${face.index} t=${t}`).toBeCloseTo(1, 9)
+              }
+            })
+          }
+        })
+      }
+    }
+  })
+
+  it('an approximate crane fold bends and swings about its hinge instead of sliding through it', () => {
+    for (const [stepId, kind] of [['crane-10', 'petal'], ['crane-12', 'inside-reverse']] as const) {
+      const motion = stepPlayback(crane, stepId)!.motions.find((m) => m.kind === kind)!
+      expect(motion.exact).toBe(false)
+      const mid = motion.meshAt!(0.5)
+      const rigid = displayMesh(motion.stateAt(0.5))
+      expect(mid.faces.length, stepId).toBeGreaterThan(rigid.faces.length)
+      // The blend keeps the flap flat on the table halfway; the swing lifts it toward the viewer.
+      expect(rigid.box.maxZ, stepId).toBeLessThan(5)
+      expect(mid.box.maxZ, stepId).toBeGreaterThan(20)
+      // Faces that do not move are drawn as they are.
+      const moved = new Set(mid.faces.filter((f) => !rigid.faces.some((g) => g.index === f.index && g.points.length === f.points.length && g.points.every((p, k) => gap(p, f.points[k]!) < 1e-9))).map((f) => f.index))
+      expect(moved.size, stepId).toBeLessThan(rigid.faces.length / 2)
+    }
   })
 })

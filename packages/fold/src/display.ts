@@ -39,22 +39,30 @@ export interface DisplayOptions {
 
 /** A mesh a 3D view can draw directly. No geometry happens in the app. */
 export function displayMesh(state: FoldState, options: DisplayOptions = {}): DisplayMesh {
+  const parts = displayParts(state, options)
+  const faces: DisplayFace[] = state.faces.map((face, f) => ({
+    index: f,
+    points: face.map((vi) => add3(state.folded[vi]!, parts.faceLift[f]!)),
+    flat: face.map((vi) => ({ ...state.vertices[vi]! })),
+    normal: parts.normals[f]!,
+    layer: parts.levels[f]!,
+  }))
+  const edges = parts.edges.map((e) => ({ kind: e.kind, from: add3(state.folded[e.a]!, e.lift), to: add3(state.folded[e.b]!, e.lift) }))
+  return { faces, edges, box: boxOfFaces(faces) }
+}
+
+/** The pieces of a display mesh by vertex id, so a bent mesh can rebuild part of it. */
+export function displayParts(state: FoldState, options: DisplayOptions = {}) {
   const gap = options.layerGapMm ?? 0.2
   const levels = faceLevels(state)
   const flat = isFlat(state)
-  const faces: DisplayFace[] = state.faces.map((face, f) => {
-    const normal = faceNormal(state, f)
-    const towardViewer = flat ? { x: 0, y: 0, z: 1 } : scale3(normal, state.faceSides[f] ?? 1)
-    const lift = scale3(towardViewer, levels[f]! * gap)
-    return {
-      index: f,
-      points: face.map((vi) => add3(state.folded[vi]!, lift)),
-      flat: face.map((vi) => ({ ...state.vertices[vi]! })),
-      normal,
-      layer: levels[f]!,
-    }
+  const normals = state.faces.map((_, f) => faceNormal(state, f))
+  // Each face is lifted toward the viewer by its layer, so layers do not fight.
+  const faceLift = state.faces.map((_, f) => {
+    const towardViewer = flat ? { x: 0, y: 0, z: 1 } : scale3(normals[f]!, state.faceSides[f] ?? 1)
+    return scale3(towardViewer, levels[f]! * gap)
   })
-  const edges: DisplayEdge[] = []
+  const edges: Array<{ kind: DisplayEdgeKind; a: number; b: number; face: number | undefined; lift: Vec3 }> = []
   const faceOfEdge = new Map<string, number>()
   state.faces.forEach((face, f) => {
     for (let i = 0; i < face.length; i += 1) {
@@ -74,16 +82,16 @@ export function displayMesh(state: FoldState, options: DisplayOptions = {}): Dis
     const [a, b] = edge.vertices
     const f = faceOfEdge.get(a < b ? `${a}-${b}` : `${b}-${a}`)
     const lift = f === undefined ? { x: 0, y: 0, z: 0 } : scale3({ x: 0, y: 0, z: 1 }, flat ? levels[f]! * gap + gap / 2 : 0)
-    edges.push({ kind, from: add3(state.folded[a]!, lift), to: add3(state.folded[b]!, lift) })
+    edges.push({ kind, a, b, face: f, lift })
   }
+  return { gap, levels, flat, normals, faceLift, edges }
+}
+
+export function boxOfFaces(faces: DisplayFace[]): DisplayMesh['box'] {
   const all = faces.flatMap((f) => f.points)
   const box2 = boxOf(all.map((p) => v2(p.x, p.y)))
   const zs = all.map((p) => p.z)
-  return {
-    faces,
-    edges,
-    box: { minX: box2.minX, minY: box2.minY, minZ: Math.min(...zs), maxX: box2.maxX, maxY: box2.maxY, maxZ: Math.max(...zs) },
-  }
+  return { minX: box2.minX, minY: box2.minY, minZ: Math.min(...zs), maxX: box2.maxX, maxY: box2.maxY, maxZ: Math.max(...zs) }
 }
 
 /** Width and height of the folded model as it lies on the table, in mm. */

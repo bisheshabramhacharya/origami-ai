@@ -1,5 +1,7 @@
 import { type Affine3, affineFromFaceMap, apply3, compose3, rotation3 } from './affine'
 import { type Vec3, centroid, dist3, lerp3, pointOnSegment, signedArea, sub3, v3 } from './geometry'
+import { bentMeshes } from './bend'
+import type { DisplayMesh } from './display'
 import { geometryFromAngles } from './geometry-solve'
 import type { FoldAction, FoldKind } from './language'
 import { type FoldState, cloneState, faceMap, flatPolygon, foldedPositionOf } from './state'
@@ -54,6 +56,14 @@ export interface ActionMotion {
   exact: boolean
   /** The paper at time t, from 0 (before the action) to 1 (after it), on the faces of the state after. */
   stateAt(t: number): FoldState
+  /**
+   * Display only, not verified: the mesh at time t with the moving paper gently bent. Equal to
+   * `displayMesh(stateAt(t))` at t = 0 and t = 1, and wherever the moving paper has no single straight
+   * hinge. In between, moving faces are cut into strips along the hinge (each keeps its face's `index`,
+   * `layer` and sheet coordinates) and curved, the far edge lagging behind. An approximate flap swings
+   * about its hinge rather than through it. See bend.ts.
+   */
+  meshAt?(t: number): DisplayMesh
 }
 
 /** The times at which a motion is checked for exactness, and at which a view's frame is measured. */
@@ -180,24 +190,26 @@ export function actionMotion(
     MOTION_SAMPLES.every((t) => rigidAt(t).result.mismatch < TOLERANCE)
 
   const foldType = options.action ? foldTypeOf(options.action) : undefined
+  const stateAt = (t: number): FoldState => {
+    const u = Math.min(1, Math.max(0, t))
+    if (u === 1) return cloneState(after)
+    if (u === 0) return cloneState(start)
+    if (exact) {
+      const { state, result } = rigidAt(u)
+      state.folded = result.folded
+      return state
+    }
+    const state = cloneState(after)
+    const angles = anglesAt(u)
+    state.edges.forEach((e, i) => (e.foldAngle = angles[i]!))
+    state.folded = startPositions.map((p, vi) => lerp3(p, after.folded[vi]!, u))
+    return state
+  }
   return {
     kind,
     ...(foldType ? { foldType } : {}),
     exact,
-    stateAt(t) {
-      const u = Math.min(1, Math.max(0, t))
-      if (u === 1) return cloneState(after)
-      if (u === 0) return cloneState(start)
-      if (exact) {
-        const { state, result } = rigidAt(u)
-        state.folded = result.folded
-        return state
-      }
-      const state = cloneState(after)
-      const angles = anglesAt(u)
-      state.edges.forEach((e, i) => (e.foldAngle = angles[i]!))
-      state.folded = startPositions.map((p, vi) => lerp3(p, after.folded[vi]!, u))
-      return state
-    },
+    stateAt,
+    meshAt: bentMeshes(stateAt, exact, foldType === 'mountain' ? -1 : 1),
   }
 }
