@@ -9,7 +9,7 @@ import {
   explainStep,
 } from '@origami/core'
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
+const BASE = (import.meta.env?.VITE_API_URL as string | undefined) ?? ''
 const TIMEOUT_MS = 12_000
 
 export interface Health {

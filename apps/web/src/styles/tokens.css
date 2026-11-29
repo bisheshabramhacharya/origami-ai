@@ -1,0 +1,47 @@
+/* Origami AI brand tokens, version 3 (Washi Studio, earth). Default palette: Moss. Set data-palette="ochre" or "kiln" on <html> for the others. */
+:root {
+  --oa-ground: #D8D4CA; --oa-ground-deep: #CBC6BA; --oa-sheet: #EEEBE3;
+  --oa-ink: #1E1D1A; --oa-ink-soft: #57534B; --oa-ink-faint: #8A857B;
+  --oa-line: rgba(30,29,26, 0.12); --oa-hairline: rgba(30,29,26, 0.17);
+  --oa-brand: #4B5A37; --oa-brand-deep: #2F3923; --oa-on-brand: #EEEBE3;
+  --oa-accent: #A9833A; --oa-accent-light: #C9A45A;
+  --oa-paper-front: #4F5E3A; --oa-paper-back: #EEEAE0; --oa-mat: #A39D8F;
+  --oa-mark: #C29B4A; --oa-crease: #9A9483; --oa-flap-glow: #F4EDC9;
+  /* Type. SF Pro shows on Apple devices; Inter is the open fallback. */
+  --oa-font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter Tight", "Inter", system-ui, sans-serif;
+  --oa-font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --oa-font-mono: "Geist Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  --oa-font-accent: "Instrument Serif", "New York", Georgia, serif;
+  --oa-size-hero: 44px; --oa-size-h1: 28px; --oa-size-h2: 22px; --oa-size-h3: 17px;
+  --oa-size-body: 15px; --oa-size-small: 13px; --oa-size-label: 11px;
+  --oa-leading-tight: 1.08; --oa-leading-body: 1.5;
+  --oa-tracking-display: -0.022em; --oa-tracking-label: 0.08em;
+  /* Shape */
+  --oa-radius-stage: 20px; --oa-radius-card: 14px; --oa-radius-control: 12px; --oa-radius-tab: 8px; --oa-radius-pill: 999px;
+  --oa-shadow-card: 0 0 0 0.5px rgba(30, 29, 26, 0.10), 0 1px 2px rgba(30, 29, 26, 0.06), 0 14px 34px -14px rgba(30, 29, 26, 0.28);
+  --oa-tap: 44px;
+  /* Motion: 4 beats per fold move, and the animation rules */
+  --oa-beat-show: 0.8s; --oa-beat-fold: 1.8s; --oa-beat-land: 0.6s; --oa-beat-rest: 2s;
+  --oa-ease-fold: cubic-bezier(0.6, 0, 0.2, 1);
+  --oa-ease-ui: cubic-bezier(0.32, 0.72, 0, 1);
+  --oa-anticipate: 0.03; --oa-settle: 0.022; --oa-push: 0.03; --oa-stage-dim: 0.1;
+}
+:root[data-palette="ochre"] {
+  --oa-ground: #D6D0C4; --oa-ground-deep: #C9C2B5; --oa-sheet: #EDE9E1;
+  --oa-ink: #211F1B; --oa-ink-soft: #5A554D; --oa-ink-faint: #8C867B;
+  --oa-line: rgba(33,31,27, 0.12); --oa-hairline: rgba(33,31,27, 0.17);
+  --oa-brand: #2A2723; --oa-brand-deep: #1A1815; --oa-on-brand: #EDE9E1;
+  --oa-accent: #A27A2F; --oa-accent-light: #C9A45A;
+  --oa-paper-front: #B38A3F; --oa-paper-back: #EFEAE0; --oa-mat: #3A3631;
+  --oa-mark: #24211D; --oa-crease: #6E6658; --oa-flap-glow: #FFF2CC;
+}
+:root[data-palette="kiln"] {
+  color-scheme: dark;
+  --oa-ground: #1F1C18; --oa-ground-deep: #2B2722; --oa-sheet: #2F2B26;
+  --oa-ink: #ECE6DA; --oa-ink-soft: #B3AB9D; --oa-ink-faint: #7F786C;
+  --oa-line: rgba(236,230,218, 0.12); --oa-hairline: rgba(236,230,218, 0.17);
+  --oa-brand: #ECE6DA; --oa-brand-deep: #ECE6DA; --oa-on-brand: #1F1C18;
+  --oa-accent: #C9A45A; --oa-accent-light: #D9B66C;
+  --oa-paper-front: #8A6A4A; --oa-paper-back: #EAE3D4; --oa-mat: #2E2A25;
+  --oa-mark: #D3AE5E; --oa-crease: #A39B8C; --oa-flap-glow: #FFE9BF;
+}
