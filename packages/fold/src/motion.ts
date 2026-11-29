@@ -4,7 +4,7 @@ import { bentMeshes } from './bend'
 import type { DisplayMesh } from './display'
 import { geometryFromAngles } from './geometry-solve'
 import type { FoldAction, FoldKind } from './language'
-import { type FoldState, cloneState, faceMap, flatPolygon, foldedPositionOf } from './state'
+import { type FoldState, cloneState, faceCentroidFlat, faceMap, facesAtFlatPoint, flatPolygon, foldedPositionOf } from './state'
 
 /** The kind of fold a motion shows, for drawing it: which way the paper turns, or the whole model moving. */
 export type FoldType = 'valley' | 'mountain' | 'turn' | 'rotate'
@@ -137,6 +137,23 @@ function anglesBefore(before: FoldState, after: FoldState): number[] {
   })
 }
 
+/**
+ * The layer order and sides of the faces of `after` as they were in `before`. Every face of `after`
+ * lies inside one face of `before` (actions only add creases); two faces keep the order of the faces
+ * they lie in, and a face keeps the side its old face showed.
+ */
+export function layersBefore(before: FoldState, after: FoldState): { above: Array<[number, number]>; faceSides: Array<1 | -1> } {
+  const parent = after.faces.map((_, f) => facesAtFlatPoint(before, faceCentroidFlat(after, f))[0] ?? -1)
+  const children = new Map<number, number[]>()
+  parent.forEach((p, f) => children.set(p, [...(children.get(p) ?? []), f]))
+  const above: Array<[number, number]> = []
+  for (const [u, l] of before.above) {
+    for (const a of children.get(u) ?? []) for (const b of children.get(l) ?? []) above.push([a, b])
+  }
+  const faceSides = parent.map((p, f) => (p >= 0 ? before.faceSides[p]! : after.faceSides[f]!))
+  return { above, faceSides }
+}
+
 const maxDistance = (a: Vec3[], b: Vec3[]) => a.reduce((m, p, i) => Math.max(m, dist3(p, b[i]!)), 0)
 
 /**
@@ -160,6 +177,11 @@ export function actionMotion(
   const start = cloneState(after)
   start.folded = startPositions
   start.edges.forEach((e, i) => (e.foldAngle = startAngles[i]!))
+  // The paper before the action keeps the layer order and the sides it had then: the order after
+  // the action holds for where the faces end up, not for where they start.
+  const order = layersBefore(before, after)
+  start.above = order.above
+  start.faceSides = order.faceSides
 
   // The root face: the largest face that does not move, else the largest face.
   const area = (f: number) => Math.abs(signedArea(flatPolygon(after, f)))
@@ -194,12 +216,17 @@ export function actionMotion(
     const u = Math.min(1, Math.max(0, t))
     if (u === 1) return cloneState(after)
     if (u === 0) return cloneState(start)
+    // On the way, the layer order of the nearer end. Paper that moves together keeps its own order
+    // (both ends agree on it); only how it sits against paper that stays changes, in mid-air.
+    const near = u < 0.5 ? start : after
     if (exact) {
       const { state, result } = rigidAt(u)
       state.folded = result.folded
+      state.above = near.above.map((p) => [...p] as [number, number])
+      state.faceSides = [...near.faceSides]
       return state
     }
-    const state = cloneState(after)
+    const state = cloneState(near)
     const angles = anglesAt(u)
     state.edges.forEach((e, i) => (e.foldAngle = angles[i]!))
     state.folded = startPositions.map((p, vi) => lerp3(p, after.folded[vi]!, u))
