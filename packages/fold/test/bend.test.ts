@@ -86,8 +86,8 @@ describe('bending paper on the way (display only)', () => {
     expect(tip.x).toBeGreaterThan(50 + 1)
   })
 
-  it('without a hinge (turning over), the mesh is the plain one', () => {
+  it('turning over has no hinge: the paper is not cut into strips (see turn-over-motion.test.ts)', () => {
     const turn = motionOf(sheet, { kind: 'turn-over' })
-    expectSameMesh(turn.meshAt!(0.4), displayMesh(turn.stateAt(0.4)))
+    expect(turn.meshAt!(0.4).faces).toHaveLength(displayMesh(turn.stateAt(0.4)).faces.length)
   })
 })

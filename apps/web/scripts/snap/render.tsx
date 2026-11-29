@@ -71,9 +71,11 @@ const STAGE: Record<Viewport, { fold: [number, number]; done: [number, number] }
 }
 
 let viewport: Viewport = 'phone'
+/** The appearance of the page being drawn: the mat under the paper follows it. */
+let scheme: 'light' | 'dark' = 'light'
 
 function StillImg({ spec, width, height, className }: StillProps) {
-  const src = picture({ ...spec, width, height })
+  const src = picture({ scheme, ...spec, width, height })
   if (!src) return null
   return (
     <span className={`still ${className ?? ''}`} aria-hidden="true">
@@ -100,7 +102,7 @@ function StageImg({ course, step, finished, moment, inset }: StageProps) {
     const glow = at <= 0 ? 0.6 : 0.6 + 0.4 * Math.sin(Math.PI * at)
     req = { model: course.model, step, move: moment?.move ?? 0, at, fx, glow, dim: 0.1, width: w, height: h, frame: 'step', margin: 1.28, inset: ins }
   }
-  const src = picture(req)
+  const src = picture({ ...req, scheme })
   return src ? (
     <span className="still stage-canvas" aria-hidden="true">
       <img src={src} alt="" />
@@ -110,13 +112,14 @@ function StageImg({ course, step, finished, moment, inset }: StageProps) {
 
 const renderers: Renderers = { still: (p) => <StillImg {...p} />, stage: (p) => <StageImg {...p} /> }
 
-function page(name: string, group: string, vp: Viewport, el: ReactElement, full = false, scheme: 'light' | 'dark' = 'light') {
+function page(name: string, group: string, vp: Viewport, el: ReactElement, full = false, sch: 'light' | 'dark' = 'light') {
   viewport = vp
+  scheme = sch
   const body = renderToString(<RenderProvider value={renderers}>{el}</RenderProvider>)
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>/*CSS*/</style></head><body><div id="root">${body}</div></body></html>`
   const file = `html/${vp}-${name}.html`
   writeFileSync(join(out, file), html)
-  pages.push({ name, group, viewport: vp, scheme, html: file, full })
+  pages.push({ name, group, viewport: vp, scheme: sch, html: file, full })
 }
 
 const noop = () => {}

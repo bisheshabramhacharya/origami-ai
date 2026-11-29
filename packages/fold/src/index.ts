@@ -15,6 +15,7 @@ export {
 export type { Vec2, Vec3 } from './geometry'
 export { type ActionMotion, type FoldType, MOTION_SAMPLES, actionMotion, foldTypeOf } from './motion'
 export { applyAction, type ActionResult } from './actions'
+export { DISPLAY_VIEWER } from './bend'
 export { checkState, checkNoStretch, checkMaekawa, checkKawasaki, checkLayers } from './checks'
 export {
   runFoldSequence,

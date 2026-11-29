@@ -109,6 +109,11 @@ export class Player {
     if (instant) Object.assign(this.cam, this.goal)
   }
 
+  /** New colours (the appearance changed): the next frame draws with them. */
+  setTheme(theme: PaperTheme) {
+    this.theme = theme
+  }
+
   private emit() {
     this.events.onMotion?.(motionInfo(this.paper, this.si, this.mi))
   }

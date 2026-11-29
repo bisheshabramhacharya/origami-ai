@@ -1,6 +1,6 @@
 import { type Affine3, affineFromFaceMap, apply3, compose3, rotation3 } from './affine'
 import { type Vec3, centroid, dist3, lerp3, pointOnSegment, signedArea, sub3, v3 } from './geometry'
-import { bentMeshes, slideMeshes } from './bend'
+import { bentMeshes, slideMeshes, turnMeshes } from './bend'
 import type { DisplayMesh } from './display'
 import { geometryFromAngles } from './geometry-solve'
 import type { FoldAction, FoldKind } from './language'
@@ -318,6 +318,7 @@ export function actionMotion(
     stateAt,
     meshAt:
       ((kind === 'inside-reverse' || kind === 'outside-reverse') && slideMeshes(stateAt)) ||
+      (kind === 'turn-over' && turnMeshes(stateAt)) ||
       bentMeshes(stateAt, exact, foldType === 'mountain' ? -1 : 1),
   }
 }

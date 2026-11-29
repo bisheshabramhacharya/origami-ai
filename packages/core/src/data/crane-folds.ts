@@ -8,8 +8,8 @@ const meet = (a: string, b: string) => ({ intersect: [{ crease: a }, { crease: b
 /** The centre line of the bird base, from its two points to its bottom. */
 const centreLine = { through: ['A', 'B'] as [string, string] }
 
-/** The fold angle of each wing hinge on the finished crane: 180 is folded flat, 90 stands straight out; 80 lifts the tips a little. */
-export const CRANE_WING_DEGREES = 80
+/** The fold angle of each wing hinge on the finished crane: 180 is folded flat, 90 stands straight out; 64 lifts the wings into a shallow V. */
+export const CRANE_WING_DEGREES = 64
 
 export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
   paper: { widthMm: 150, heightMm: 150 },

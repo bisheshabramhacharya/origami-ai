@@ -357,3 +357,135 @@ export function slideMeshes(
     return displayMesh(state, options)
   }
 }
+
+/**
+ * Where the person sits, for display: a unit vector from the paper toward their eyes. They sit at
+ * the bottom edge (-y) and look down at about 64°, as the app's stage shows flat work.
+ */
+export const DISPLAY_VIEWER: Vec3 = norm3(v3(0, -0.44, 0.9))
+
+/** How long a turn-over lingers with its face toward the viewer before it goes over its edge. */
+const TURN_LINGER = 0.1
+/** How far a turn-over may swing round to show the viewer its face halfway (radians). */
+const TURN_YAW = (40 * Math.PI) / 180
+/** How high the paper hovers over the table at the middle of a turn-over (mm). */
+const TURN_HOVER = 4
+
+const boxCentre = (ps: Vec3[]) => {
+  let x0 = Infinity
+  let x1 = -Infinity
+  let y0 = Infinity
+  let y1 = -Infinity
+  let z0 = Infinity
+  let z1 = -Infinity
+  for (const p of ps) {
+    x0 = Math.min(x0, p.x)
+    x1 = Math.max(x1, p.x)
+    y0 = Math.min(y0, p.y)
+    y1 = Math.max(y1, p.y)
+    z0 = Math.min(z0, p.z)
+    z1 = Math.max(z1, p.z)
+  }
+  return v3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+}
+
+/** Rotation matrix (row-major) by `angle` about the unit axis `k`. */
+function turnMatrix(k: Vec3, angle: number): number[] {
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const C = 1 - c
+  return [
+    c + k.x * k.x * C,
+    k.x * k.y * C - k.z * s,
+    k.x * k.z * C + k.y * s,
+    k.y * k.x * C + k.z * s,
+    c + k.y * k.y * C,
+    k.y * k.z * C - k.x * s,
+    k.z * k.x * C - k.y * s,
+    k.z * k.y * C + k.x * s,
+    c + k.z * k.z * C,
+  ]
+}
+const mul = (m: number[], p: Vec3) => v3(m[0]! * p.x + m[1]! * p.y + m[2]! * p.z, m[3]! * p.x + m[4]! * p.y + m[5]! * p.z, m[6]! * p.x + m[7]! * p.y + m[8]! * p.z)
+const matmul = (a: number[], b: number[]) => {
+  const m = new Array<number>(9).fill(0)
+  for (let r = 0; r < 3; r += 1) for (let c = 0; c < 3; c += 1) for (let k = 0; k < 3; k += 1) m[r * 3 + c]! += a[r * 3 + k]! * b[k * 3 + c]!
+  return m
+}
+
+/**
+ * Display only, not verified: turning the model over as a person does it. The engine's states are
+ * a half turn of the whole model about a line on the table; on the way the paper turns about its
+ * own middle (so it stays over where it lay), hovers a few mm above the table, and goes over the
+ * way that shows the viewer its face: it tips toward them first, swings round a little so its face
+ * looks their way halfway, and lingers there before it goes over its edge quickly and lies down.
+ * Equal to `displayMesh(stateAt(t))` at t = 0 and t = 1. Null when the motion is not a half turn of
+ * the whole model.
+ */
+export function turnMeshes(
+  stateAt: (t: number) => FoldState,
+  options: DisplayOptions & { viewer?: Vec3 } = {},
+): ((t: number) => DisplayMesh) | null {
+  const start = stateAt(0)
+  const end = stateAt(1)
+  const P = start.folded
+  const Q = end.folded
+  if (P.length === 0) return null
+  const c0 = boxCentre(P)
+  const c1 = boxCentre(Q)
+  // A half turn about h: q - c1 = 2h(h·v) - v with v = p - c0, so (q - c1) + v = 2h(h·v).
+  let best = v3(0, 0, 0)
+  P.forEach((p, i) => {
+    const s = add3(sub3(Q[i]!, c1), sub3(p, c0))
+    if (len3(s) > len3(best)) best = s
+  })
+  if (len3(best) < 1e-6) return null
+  const h = norm3(best)
+  const halfTurn = (v: Vec3) => sub3(scale3(h, 2 * dot3(h, v)), v)
+  if (P.some((p, i) => dist3(halfTurn(sub3(p, c0)), sub3(Q[i]!, c1)) > 1e-3)) return null
+  // The way over that tips the face toward the viewer, and the swing that turns it their way.
+  const viewer = norm3(options.viewer ?? DISPLAY_VIEWER)
+  const flatViewer = v3(viewer.x, viewer.y, 0)
+  const toward = len3(flatViewer) > 1e-6 ? norm3(flatViewer) : v3(0, -1, 0)
+  const up = v3(0, 0, 1)
+  const tip = cross3(h, up)
+  const sense = len3(tip) < 1e-6 ? 1 : dot3(tip, toward) < -1e-9 ? -1 : 1
+  const mid = scale3(tip, sense)
+  const swing =
+    len3(mid) < 1e-6
+      ? 0
+      : Math.max(-TURN_YAW, Math.min(TURN_YAW, Math.atan2(cross3(mid, toward).z, dot3(mid, toward))))
+  const base = displayMesh(start, options)
+  const floorStart = Math.min(...base.faces.flatMap((f) => f.points.map((p) => p.z)))
+  const floorEnd = Math.min(...displayMesh(end, options).faces.flatMap((f) => f.points.map((p) => p.z)))
+
+  return (t) => {
+    const u = Math.min(1, Math.max(0, t))
+    if (u === 0 || u === 1) return displayMesh(stateAt(u), options)
+    const angle = sense * Math.PI * (u - TURN_LINGER * Math.sin(Math.PI * u))
+    const m = matmul(turnMatrix(up, swing * Math.sin(Math.PI * u)), turnMatrix(h, angle))
+    const centre = lerp3(c0, c1, u)
+    const place = (p: Vec3) => add3(centre, mul(m, sub3(p, c0)))
+    // The layer order of the nearer end, as `stateAt` gives it (the stack is upside down after halfway).
+    const plain = displayMesh(stateAt(u), options)
+    const faces: DisplayFace[] = base.faces.map((f, i) => ({
+      ...f,
+      points: f.points.map(place),
+      flat: f.flat.map((q) => ({ ...q })),
+      normal: mul(m, f.normal),
+      layer: plain.faces[i]?.layer ?? f.layer,
+    }))
+    const edges: DisplayEdge[] = base.edges.map((e) => ({ kind: e.kind, from: place(e.from), to: place(e.to) }))
+    // Hold it just off the table: its lowest point a few mm up halfway.
+    const low = Math.min(...faces.flatMap((f) => f.points.map((p) => p.z)))
+    const floor = floorStart + (floorEnd - floorStart) * u
+    const lift = Math.max(0, floor - low) + TURN_HOVER * Math.sin(Math.PI * u)
+    const raise = (p: Vec3) => v3(p.x, p.y, p.z + lift)
+    for (const f of faces) f.points = f.points.map(raise)
+    for (const e of edges) {
+      e.from = raise(e.from)
+      e.to = raise(e.to)
+    }
+    return { faces, edges, box: boxOfFaces(faces) }
+  }
+}

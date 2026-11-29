@@ -263,7 +263,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
                   </em>
                 ) : null}
               </div>
-              {si < model.steps.length - 1 ? <GoalPicture spec={goalSpec} /> : null}
+              {si < model.steps.length - 1 || !paper.step(si).still ? <GoalPicture spec={goalSpec} /> : null}
             </>
           ) : (
             <>

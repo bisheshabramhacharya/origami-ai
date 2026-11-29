@@ -133,7 +133,7 @@ describe('fold sequences on Models', () => {
     }
     const box = boxFor(150)
     // Wingspan (across the wings, z): two wings of 75 × (2 − √2) mm, each turned to the set angle,
-    // so 150 × (2 − √2) × sin 80° = 86.53 mm.
+    // so 150 × (2 − √2) × sin 64° = 78.98 mm.
     expect(box.depthMm).toBeCloseTo(150 * (2 - Math.SQRT2) * Math.sin((CRANE_WING_DEGREES * Math.PI) / 180), 6)
     // Neck tip to tail tip (x): each is a 75 mm flap turned 45° from upright, so 2 × 75 × sin 45° = 106.07 mm.
     // The head is a reverse fold on a level line, so its tip keeps the neck tip's x.
@@ -152,11 +152,11 @@ describe('fold sequences on Models', () => {
       const scaled = finishedSizeFor(crane.finishedSize!, side)
       expect(scaled.widthMm, `${side}`).toBeCloseTo(other.depthMm, 1)
     }
-    expect(finishedSizeLabel(crane)).toBe('About 8.5 cm wide from a 15 cm sheet')
-    expect(finishedSizeLabel(crane, 75)).toBe('About 4.5 cm wide from a 7.5 cm sheet')
+    expect(finishedSizeLabel(crane)).toBe('About 8 cm wide from a 15 cm sheet')
+    expect(finishedSizeLabel(crane, 75)).toBe('About 4 cm wide from a 7.5 cm sheet')
     expect(finishedSizeLabel(getModel('flapping-bird')!)).toBeNull()
     // The sheet is shown to 0.1 cm: a US Letter short side is 21.59 cm.
-    expect(finishedSizeLabel(crane, 215.9)).toBe('About 12.5 cm wide from a 21.6 cm sheet')
+    expect(finishedSizeLabel(crane, 215.9)).toBe('About 11.5 cm wide from a 21.6 cm sheet')
     expect(() => finishedSizeLabel(crane, 0)).toThrow(RangeError)
     expect(() => finishedSizeLabel(crane, -10)).toThrow(RangeError)
   })

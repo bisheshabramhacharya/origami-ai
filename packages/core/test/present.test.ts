@@ -68,7 +68,7 @@ describe('the finished model, shown upright', () => {
     const left = at(shown, 0, 150) // A
     const right = at(shown, 150, 0) // C
     expect(Math.abs(left.z - right.z)).toBeLessThan(1)
-    expect(Math.abs(left.y - right.y)).toBeGreaterThan(80)
+    expect(Math.abs(left.y - right.y)).toBeGreaterThan(75)
   })
 
   it('the dart flies: nose forward, wings level and above the keel', () => {

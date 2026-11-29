@@ -8,8 +8,9 @@
 //   keeps its size, and only gives way when a moving flap would leave the stage; a move much
 //   smaller than the model (the head) is shown close up;
 // - the shadow on the mat counts as part of the picture, so it is never cut off.
+import { SHADOW_LIGHT } from './draw'
 import type { ModelPaper } from './engine'
-import { type Rect, type V3, type ViewParams, makeView, vec } from './math'
+import { type Rect, type V3, type ViewParams, makeView } from './math'
 import type { Frame, MotionData, Scene } from './model'
 
 export interface Shot {
@@ -35,14 +36,14 @@ export const TOP = { az: -10, el: 64 }
 export const RAISED = { az: -26, el: 40 }
 /** The finished model, by Model id: three quarters from the front and a little above, unless it reads better another way. */
 const FINISHED: Record<string, { az: number; el: number }> = {
-  // The crane looks to +x: seen from in front of its left wing.
-  'origami-crane': { az: 30, el: 24 },
-  // The plane flies to +x: seen from above and behind the tail, wings open toward the viewer.
-  'paper-plane-dart': { az: -112, el: 40 },
+  // The crane looks to +x: three quarters from the front and a little above, so both wings make a V
+  // with the neck and the tail rising either side of it.
+  'origami-crane': { az: 66, el: 20 },
+  // The plane flies to +x: three quarters from behind and above, so the folded dart shows its side
+  // before the wings open, and the open wings show their tops.
+  'paper-plane-dart': { az: -50, el: 30 },
 }
 const FINISHED_DEFAULT = { az: 40, el: 28 }
-/** The light the drawing uses (draw.ts), for where the shadow falls. */
-const LIGHT = vec.norm([-0.42, 0.34, 0.84])
 
 /** How far the stage turns the finished model to each side, and the slow sway while a Step plays (player.ts). */
 export const ORBIT = 24
@@ -50,8 +51,8 @@ const SWAY = 3
 
 /** A move whose moving paper spans less than this share of the model is shown close up. */
 const SMALL_MOVE = 0.34
-/** How much closer than the whole Step a close-up may come. */
-const MAX_ZOOM = 2
+/** How much closer than the whole Step a close-up may come (it also keeps the whole model in the picture). */
+const MAX_ZOOM = 1.5
 
 function pointsOf(f: Frame, out: V3[], only?: (pointIndex: number) => boolean) {
   let mz = Infinity
@@ -63,8 +64,8 @@ function pointsOf(f: Frame, out: V3[], only?: (pointIndex: number) => boolean) {
     out.push(p)
     // Where its shadow falls on the mat.
     if (p[2] > 0.5) {
-      const t = p[2] / LIGHT[2]
-      out.push([p[0] - LIGHT[0] * t, p[1] - LIGHT[1] * t, 0])
+      const t = p[2] / SHADOW_LIGHT[2]
+      out.push([p[0] - SHADOW_LIGHT[0] * t, p[1] - SHADOW_LIGHT[1] * t, 0])
     }
   }
 }
@@ -103,9 +104,10 @@ export function shotFor(paper: ModelPaper, si: number, mi: number): Shot {
   const standY = paper.centre[1]
   const rest: V3[] = []
   const travel: V3[] = []
-  // The paper at rest at both ends of this move (of every move, for the finished model).
+  // The paper at rest at both ends of every move of the Step, so the frame holds still from one move
+  // to the next.
   const mIndex = Math.max(0, Math.min(st.m.length - 1, mi))
-  for (const m of last ? st.m : [st.m[mIndex]!]) for (const f of ends(m)) pointsOf(f, rest)
+  for (const m of st.m) for (const f of ends(m)) pointsOf(f, rest)
 
   // The finished model, and the last Step (which plays in the finished pose).
   if (last && paper.presented) {
@@ -124,7 +126,7 @@ export function shotFor(paper: ModelPaper, si: number, mi: number): Shot {
   }
 
   const move = st.m[mIndex]!
-  for (const f of middles(move)) pointsOf(f, travel)
+  for (const m of st.m) for (const f of middles(m)) pointsOf(f, travel)
   // Seen from above while the paper lies flat at both ends of the move; lower once it stands up.
   const flat = st.still ? flatFrame(move.f[0]!) : ends(move).every(flatFrame)
   const angle = flat ? TOP : RAISED
@@ -211,11 +213,16 @@ export function frameShot(shot: Shot, target: V3, rect: Rect): Pick<ViewParams, 
   let mx = (rest.x0 + rest.x1) / 2
   let my = (rest.y0 + rest.y1) / 2
   const focus = shot.focus ? boxOf(shot.focus, views) : null
+  // Everything that must stay in the picture: the model at rest, a flap on its way and the close-up.
+  const all = boxOf([...shot.travel, ...shot.rest, ...(shot.focus ?? [])], views)!
+  const pad = 1.04
   if (focus) {
-    // Close up on the move, keeping some of the model round it.
+    // A gentle close-up on a small move: nearer, centred on the move, but never so near that any of
+    // the model leaves the picture.
     const fw = Math.max(12, focus.x1 - focus.x0)
     const fh = Math.max(12, focus.y1 - focus.y0)
-    const close = Math.min(rect.w / (fw * 2.6), rect.h / (fh * 2.6), scale * MAX_ZOOM)
+    const whole = Math.min(rect.w / ((all.x1 - all.x0) * 1.08 || 1), rect.h / ((all.y1 - all.y0) * 1.08 || 1))
+    const close = Math.min(rect.w / (fw * 2.6), rect.h / (fh * 2.6), scale * MAX_ZOOM, whole)
     if (close > scale) {
       scale = close
       mx = (focus.x0 + focus.x1) / 2
@@ -223,16 +230,12 @@ export function frameShot(shot: Shot, target: V3, rect: Rect): Pick<ViewParams, 
     }
   }
   // A flap on its way may push the frame out, but only as far as it must.
-  const all = boxOf(focus ? shot.focus! : [...shot.travel, ...shot.rest], views)
-  if (all) {
-    const pad = 1.04
-    const need = Math.min(rect.w / ((all.x1 - all.x0) * pad || 1), rect.h / ((all.y1 - all.y0) * pad || 1))
-    if (need < scale) scale = need
-    // Shift the centre just enough to hold everything.
-    const halfW = rect.w / (2 * scale * pad)
-    const halfH = rect.h / (2 * scale * pad)
-    mx = Math.min(Math.max(mx, all.x1 - halfW), all.x0 + halfW)
-    my = Math.min(Math.max(my, all.y1 - halfH), all.y0 + halfH)
-  }
+  const need = Math.min(rect.w / ((all.x1 - all.x0) * pad || 1), rect.h / ((all.y1 - all.y0) * pad || 1))
+  if (need < scale) scale = need
+  // Shift the centre just enough to hold everything.
+  const halfW = rect.w / (2 * scale * pad)
+  const halfH = rect.h / (2 * scale * pad)
+  mx = Math.min(Math.max(mx, all.x1 - halfW), all.x0 + halfW)
+  my = Math.min(Math.max(my, all.y1 - halfH), all.y0 + halfH)
   return { az: shot.az, el: shot.el, target, scale, cx: rect.x + rect.w / 2 - scale * mx, cy: rect.y + rect.h / 2 - scale * my }
 }

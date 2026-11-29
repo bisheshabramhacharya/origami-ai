@@ -356,8 +356,8 @@ const origamiCrane: ModelInput = {
   provenance: seedProvenance('Traditional orizuru, public domain', 'Public domain', 'Standard teaching sequence, one move to a step.'),
   validation: validated(FOLD_ONLY_CHECKS),
   foldSequence: CRANE_FOLD_SEQUENCE,
-  // From the fold engine's finished state (see folds.test.ts): wingspan 150 × (2 − √2) × sin 80°, neck tip to tail tip 150 / √2.
-  finishedSize: { fromSheetMm: 150, widthMm: 86.53, lengthMm: 106.07, heightMm: 58.74 },
+  // From the fold engine's finished state (see folds.test.ts): wingspan 150 × (2 − √2) × sin 64°, neck tip to tail tip 150 / √2.
+  finishedSize: { fromSheetMm: 150, widthMm: 78.98, lengthMm: 106.07, heightMm: 58.74 },
   // In the finished state the body stands in the view's plane, neck and tail up (+y), the head (D) to the left.
   display: { finished: { up: [0, 1, 0], forward: [-1, 0, 0] } },
 }

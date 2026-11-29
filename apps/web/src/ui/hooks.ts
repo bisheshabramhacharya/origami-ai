@@ -33,3 +33,31 @@ export function useWide(initial = false): boolean {
   }, [])
   return wide
 }
+
+const DARK = '(prefers-color-scheme: dark)'
+
+/** The appearance the app shows: a palette set on <html> wins (Kiln is dark), else the system setting. */
+function currentScheme(): 'light' | 'dark' {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return 'light'
+  const palette = document.documentElement.dataset.palette
+  if (palette) return palette === 'kiln' ? 'dark' : 'light'
+  return typeof window.matchMedia === 'function' && window.matchMedia(DARK).matches ? 'dark' : 'light'
+}
+
+/** Light or dark, kept up to date while the page is open (for the mat under the paper). */
+export function useColorScheme(): 'light' | 'dark' {
+  const [scheme, setScheme] = useState(currentScheme)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const q = window.matchMedia(DARK)
+    const on = () => setScheme(currentScheme())
+    q.addEventListener('change', on)
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(on) : null
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] })
+    return () => {
+      q.removeEventListener('change', on)
+      mo?.disconnect()
+    }
+  }, [])
+  return scheme
+}
