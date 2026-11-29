@@ -2,7 +2,7 @@
 import { drawCanvas } from './backends'
 import { type PaperTheme, drawList } from './draw'
 import type { ModelPaper } from './engine'
-import { frameShot, shotFor } from './camera'
+import { ORBIT, frameShot, shotFor } from './camera'
 import { Ease, type Rect, invEaseFold, makeView } from './math'
 
 export interface MotionInfo {
@@ -99,7 +99,7 @@ export class Player {
 
   private frame(instant: boolean) {
     const shot = shotFor(this.paper, this.si, this.mi)
-    if (this.finished) shot.margin = 1.45
+    if (this.finished) shot.margin = 1.3
     // Draw in device pixels: the view, the line widths and the shadows all use the same unit.
     const d = this.dpr
     const i = this.inset
@@ -234,7 +234,7 @@ export class Player {
       this.stand = Math.min(1, this.stand + dt / 1.6)
       if (this.stand >= 1) {
         this.orbitT += dt * 0.3
-        this.orbit = Math.sin(this.orbitT) * 24
+        this.orbit = Math.sin(this.orbitT) * ORBIT
       }
     } else if (lastStep) this.stand = 1
     if (!this.playing || this.scrub) return

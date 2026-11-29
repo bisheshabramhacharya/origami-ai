@@ -68,6 +68,8 @@ export function stillOps(req: StillRequest, theme: PaperTheme = MOSS) {
   const shot = req.frame === 'step' ? base : shotForScene(paper, sc, si)
   if (goal?.focus) shot.focus = goal.focus
   if (req.margin) shot.margin = req.margin
+  // A still picture does not turn.
+  shot.sweep = 0
   const ins = req.inset ?? { top: 0, right: 0, bottom: 0, left: 0 }
   const view = makeView(frameShot(shot, paper.centre, { x: ins.left, y: ins.top, w: req.width - ins.left - ins.right, h: req.height - ins.top - ins.bottom }))
   const lastStep = si >= paper.count - 1

@@ -61,8 +61,10 @@ function picture(req: StillRequest): string | null {
 }
 
 /** The stage's size on each layout, as the CSS lays it out (close enough: the picture covers its box). */
+// The phone's fold stage grows and shrinks with the words under it (about 434 to 560 px tall): the
+// picture is drawn at the tallest, with the paper kept in the band the shortest still shows.
 const STAGE: Record<Viewport, { fold: [number, number]; done: [number, number] }> = {
-  phone: { fold: [350, 400], done: [350, 420] },
+  phone: { fold: [350, 560], done: [350, 420] },
   desktop: { fold: [784, 636], done: [660, 600] },
 }
 
@@ -82,7 +84,9 @@ function StageImg({ course, step, finished, moment, inset }: StageProps) {
   const paper = paperFor(course.model)
   if (!paper) return null
   const [w, h] = STAGE[viewport][finished ? 'done' : 'fold']
-  const ins = inset ? inset(w, h) : undefined
+  const band = viewport === 'phone' && !finished ? (560 - 434) / 2 : 0
+  const base = inset ? inset(w, h) : { top: 0, right: 0, bottom: 0, left: 0 }
+  const ins = band || inset ? { ...base, top: base.top + band, bottom: base.bottom + band } : undefined
   let req: StillRequest
   if (finished) {
     const whole = course.end >= paper.count - 1

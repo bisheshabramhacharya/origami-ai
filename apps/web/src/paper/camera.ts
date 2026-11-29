@@ -25,6 +25,8 @@ export interface Shot {
   /** Stand a model that lies on its side upright (0 or 1), only when the engine could not. */
   stand: number
   standY: number
+  /** The model turns this far to each side (degrees) while shown: the frame holds it at every angle. */
+  sweep: number
 }
 
 /** Flat work: from above, turned a little so the paper shows its thickness. */
@@ -41,6 +43,10 @@ const FINISHED: Record<string, { az: number; el: number }> = {
 const FINISHED_DEFAULT = { az: 40, el: 28 }
 /** The light the drawing uses (draw.ts), for where the shadow falls. */
 const LIGHT = vec.norm([-0.42, 0.34, 0.84])
+
+/** How far the stage turns the finished model to each side, and the slow sway while a Step plays (player.ts). */
+export const ORBIT = 24
+const SWAY = 3
 
 /** A move whose moving paper spans less than this share of the model is shown close up. */
 const SMALL_MOVE = 0.34
@@ -104,7 +110,7 @@ export function shotFor(paper: ModelPaper, si: number, mi: number): Shot {
   // The finished model, and the last Step (which plays in the finished pose).
   if (last && paper.presented) {
     for (const m of st.m) for (const f of middles(m)) pointsOf(f, travel)
-    return { ...finishedView, rest, travel, focus: null, margin: 1.4, stand: 0, standY }
+    return { ...finishedView, rest, travel, focus: null, margin: 1.4, stand: 0, standY, sweep: ORBIT + SWAY }
   }
   if (last) {
     // An engine that cannot stand the model up: stand it here, seen as a portrait.
@@ -114,7 +120,7 @@ export function shotFor(paper: ModelPaper, si: number, mi: number): Shot {
       y0 = Math.min(y0, p[1])
       y1 = Math.max(y1, p[1])
     }
-    return { ...finishedView, rest, travel, focus: null, margin: 1.4, stand: 1, standY: (y0 + y1) / 2 }
+    return { ...finishedView, rest, travel, focus: null, margin: 1.4, stand: 1, standY: (y0 + y1) / 2, sweep: ORBIT + SWAY }
   }
 
   const move = st.m[mIndex]!
@@ -155,7 +161,7 @@ export function shotFor(paper: ModelPaper, si: number, mi: number): Shot {
       if (pts.length && size(pts) < SMALL_MOVE * size(rest)) focus = pts
     }
   }
-  return { ...angle, rest, travel, focus, margin: 1.26, stand: 0, standY }
+  return { ...angle, rest, travel, focus, margin: 1.26, stand: 0, standY, sweep: SWAY }
 }
 
 /** The camera for one still moment (a picture of the finished model, or the goal of a Step). */
@@ -174,30 +180,37 @@ interface Box {
   y1: number
 }
 
-function boxOf(points: V3[], v: ReturnType<typeof makeView>): Box | null {
+type View = ReturnType<typeof makeView>
+
+/** The box the points cover on screen, seen from every one of the views (they share a target, so their screens line up). */
+function boxOf(points: V3[], views: View[]): Box | null {
   if (!points.length) return null
   const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }
-  for (const p of points) {
-    const s = v.project(p)
-    b.x0 = Math.min(b.x0, s[0])
-    b.x1 = Math.max(b.x1, s[0])
-    b.y0 = Math.min(b.y0, s[1])
-    b.y1 = Math.max(b.y1, s[1])
-  }
+  for (const v of views)
+    for (const p of points) {
+      const s = v.project(p)
+      b.x0 = Math.min(b.x0, s[0])
+      b.x1 = Math.max(b.x1, s[0])
+      b.y0 = Math.min(b.y0, s[1])
+      b.y1 = Math.max(b.y1, s[1])
+    }
   return b
 }
 
 /** Scale and centre for a shot in a rectangle (for makeView). */
 export function frameShot(shot: Shot, target: V3, rect: Rect): Pick<ViewParams, 'az' | 'el' | 'target' | 'scale' | 'cx' | 'cy'> {
-  const v = makeView({ az: shot.az, el: shot.el, target, scale: 1, cx: 0, cy: 0 })
-  const rest = boxOf(shot.rest, v)
+  // The angles the stage turns through while this shot shows.
+  const views: View[] = []
+  const n = shot.sweep > 6 ? 4 : 1
+  for (let k = -n; k <= n; k++) views.push(makeView({ az: shot.az + (shot.sweep * k) / n, el: shot.el, target, scale: 1, cx: 0, cy: 0 }))
+  const rest = boxOf(shot.rest, views)
   if (!rest) return { az: shot.az, el: shot.el, target, scale: 1, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 }
   const w = Math.max(20, rest.x1 - rest.x0)
   const h = Math.max(20, rest.y1 - rest.y0)
   let scale = Math.min(rect.w / (w * shot.margin), rect.h / (h * shot.margin))
   let mx = (rest.x0 + rest.x1) / 2
   let my = (rest.y0 + rest.y1) / 2
-  const focus = shot.focus ? boxOf(shot.focus, v) : null
+  const focus = shot.focus ? boxOf(shot.focus, views) : null
   if (focus) {
     // Close up on the move, keeping some of the model round it.
     const fw = Math.max(12, focus.x1 - focus.x0)
@@ -210,7 +223,7 @@ export function frameShot(shot: Shot, target: V3, rect: Rect): Pick<ViewParams, 
     }
   }
   // A flap on its way may push the frame out, but only as far as it must.
-  const all = boxOf(focus ? shot.focus! : [...shot.travel, ...shot.rest], v)
+  const all = boxOf(focus ? shot.focus! : [...shot.travel, ...shot.rest], views)
   if (all) {
     const pad = 1.04
     const need = Math.min(rect.w / ((all.x1 - all.x0) * pad || 1), rect.h / ((all.y1 - all.y0) * pad || 1))
