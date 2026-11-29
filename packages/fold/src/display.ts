@@ -11,6 +11,11 @@ export interface DisplayFace {
   flat: Vec2[]
   /** Unit normal of the coloured side in the viewer frame. */
   normal: Vec3
+  /**
+   * Stacking level from the layer order (`faceLevels`): 0 for a face with nothing under it, and one
+   * more than the highest face it lies on. Where faces overlap in a flat state, draw higher layers later.
+   */
+  layer: number
 }
 
 export interface DisplayEdge {
@@ -46,6 +51,7 @@ export function displayMesh(state: FoldState, options: DisplayOptions = {}): Dis
       points: face.map((vi) => add3(state.folded[vi]!, lift)),
       flat: face.map((vi) => ({ ...state.vertices[vi]! })),
       normal,
+      layer: levels[f]!,
     }
   })
   const edges: DisplayEdge[] = []
