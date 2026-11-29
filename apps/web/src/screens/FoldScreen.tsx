@@ -208,7 +208,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
   const FallbackIcon = fallbackChip ? FOLD_ICON[fallbackChip.symbol] : null
 
   return (
-    <main className="screen fold" data-screen="fold">
+    <main className={`screen fold${paper ? '' : ' diagram'}`} data-screen="fold">
       <TopBar
         left={
           <a className="icon-btn" href={href.library()} aria-label="Close and go to the library">

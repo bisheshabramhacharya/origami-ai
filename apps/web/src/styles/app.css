@@ -1250,6 +1250,11 @@ h1:focus {
   display: none;
 }
 
+/* Step pictures that do not move have no player, so their panel is one row shorter. */
+.fold.diagram .card {
+  height: calc(var(--card-h) - 52px);
+}
+
 /* Shorter phones: the panel gives a little room back to the stage; nothing is hidden, the words scroll. */
 @media (max-height: 760px) and (max-width: 899px) {
   .fold-main {
