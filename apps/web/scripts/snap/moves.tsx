@@ -1,7 +1,8 @@
 // Picture checks of the paper alone: every move of a model at a few moments, as the stage frames
 // them, in one contact sheet. Quicker than the full screens when working on the paper.
 //
-//   node <tsx> apps/web/scripts/snap/moves.tsx <outdir> <course id> [step regex] [moments, e.g. 0,0.5,1]
+//   node <tsx> apps/web/scripts/snap/moves.tsx <outdir> <course id> [step regex] [moments, e.g. 0,0.5,1] [goals]
+// With `goals`, each Step's goal picture instead.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +22,16 @@ const paper = paperFor(course.model)!
 const W = 350
 const H = 400
 const cells: Array<{ file: string; label: string }> = []
-for (let si = 0; si <= paper.count; si++) {
+const goals = process.argv[6] === 'goals'
+for (let si = 0; si <= paper.count && goals; si++) {
+  const name = `s${String(si + 1).padStart(2, '0')}`
+  if (!only.test(name) || si >= paper.count) continue
+  const svg = stillSVG({ model: course.model, step: si, width: W, height: W, margin: 1.16, mat: false, goal: true }, { texHref: tex, fixed: true, id: `g${si}` })
+  if (!svg) continue
+  writeFileSync(join(out, `${name}-goal.svg`), svg)
+  cells.push({ file: `${name}-goal.svg`, label: `${name} goal` })
+}
+for (let si = 0; si <= paper.count && !goals; si++) {
   const name = si < paper.count ? `s${String(si + 1).padStart(2, '0')}` : 'done'
   if (!only.test(name)) continue
   const st = paper.step(si)

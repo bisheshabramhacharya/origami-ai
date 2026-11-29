@@ -1,11 +1,12 @@
 // Still pictures of the paper as SVG: library cards, the goal of a step, the sheet before you start,
 // and (in the picture checks) any moment of any move.
 import type { Model } from '@origami/core'
-import { type StageView, viewFor } from '../lib/content'
 import { toSVG } from './backends'
 import { type DrawEffects, type PaperTheme, drawList } from './draw'
 import { type ModelPaper, paperFor } from './engine'
-import { type V3, fit, makeView } from './math'
+import { frameShot, shotFor, shotForScene } from './camera'
+import { goalOf } from './goal'
+import { makeView } from './math'
 import type { Scene } from './model'
 import { MOSS } from './theme'
 
@@ -34,6 +35,8 @@ export interface StillRequest {
   mat?: boolean
   /** Frame the whole Step (as the stage does), or only this moment. */
   frame?: 'step' | 'scene'
+  /** The goal of a Step: the paper at its end, the paper that changed in it lit and framed. */
+  goal?: boolean
   inset?: Inset
 }
 
@@ -51,32 +54,6 @@ export function stepIsFlat(paper: ModelPaper, si: number): boolean {
   return z1 - z0 < 6
 }
 
-export interface StageFrame {
-  view: StageView
-  /** Stand the model up (0 or 1), only when the engine left it on its side. */
-  stand: number
-  standY: number
-}
-
-/** The camera and pose rules for a Step, shared by the live stage and the stills. */
-export function stageFrame(paper: ModelPaper, si: number): StageFrame {
-  const view = viewFor(paper.model, si, stepIsFlat(paper, si))
-  const last = si >= paper.count - 1
-  const stand = view.stand && last && !paper.presented ? 1 : 0
-  let standY = paper.centre[1]
-  if (stand) {
-    const pts = paper.stepPoints(si)
-    let y0 = Infinity
-    let y1 = -Infinity
-    for (const p of pts) {
-      y0 = Math.min(y0, p[1])
-      y1 = Math.max(y1, p[1])
-    }
-    standY = (y0 + y1) / 2
-  }
-  return { view, stand, standY }
-}
-
 /** One moment of the paper, posed and framed for a given picture size. */
 export function stillOps(req: StillRequest, theme: PaperTheme = MOSS) {
   const paper = paperFor(req.model)
@@ -84,15 +61,17 @@ export function stillOps(req: StillRequest, theme: PaperTheme = MOSS) {
   const si = Math.max(0, Math.min(paper.count, req.step))
   const st = paper.step(si)
   const mi = req.move ?? st.m.length - 1
-  const sf = stageFrame(paper, si)
-  const sc: Scene = paper.pose(si, mi, req.at ?? 1, { stand: sf.stand, standY: sf.standY, glow: req.glow, dim: req.dim, pre: req.pre })
-  const base = { az: sf.view.az, el: sf.view.el, target: paper.centre }
+  const goal = req.goal ? goalOf(paper, si) : null
+  const base = shotFor(paper, si, mi)
+  let sc: Scene = paper.pose(si, mi, req.at ?? 1, { stand: base.stand, standY: base.standY, glow: req.glow, dim: req.dim, pre: req.pre })
+  if (goal) sc = { ...sc, faces: sc.faces.map((f, i) => (goal.changed[i] ? { ...f, glow: 0.55 } : f)) }
+  const shot = req.frame === 'step' ? base : shotForScene(paper, sc, si)
+  if (goal?.focus) shot.focus = goal.focus
+  if (req.margin) shot.margin = req.margin
   const ins = req.inset ?? { top: 0, right: 0, bottom: 0, left: 0 }
-  const pts: V3[] = req.frame === 'step' && !sf.stand ? paper.stepPoints(si) : paper.scenePoints(sc)
-  const f = fit(pts, base, { x: ins.left, y: ins.top, w: req.width - ins.left - ins.right, h: req.height - ins.top - ins.bottom }, req.margin ?? 1.3)
-  const view = makeView({ ...base, ...f })
+  const view = makeView(frameShot(shot, paper.centre, { x: ins.left, y: ins.top, w: req.width - ins.left - ins.right, h: req.height - ins.top - ins.bottom }))
   const lastStep = si >= paper.count - 1
-  const ops = drawList(sc, view, theme, { mat: req.mat !== false, lineAlpha: lastStep ? 0 : 1, ...(req.fx ?? {}) })
+  const ops = drawList(sc, view, theme, { mat: req.mat !== false, shadow: !req.goal, lineAlpha: lastStep ? 0 : 1, ...(req.fx ?? {}) })
   return { ops, view, scene: sc }
 }
 

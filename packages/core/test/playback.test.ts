@@ -61,9 +61,16 @@ describe('Step playback for the 3D player', () => {
     expect(Math.max(...zs)).toBeCloseTo(75 * Math.SQRT2, 6)
   })
 
-  it('blends a compound fold and marks it approximate', () => {
+  it('collapses the square base rigidly: its valleys and mountains turn at their own rates', () => {
     const collapse = crane.foldSequence!.steps.find((s) => s.actions.some((a) => a.kind === 'collapse'))!
     const motion = stepPlayback(crane, collapse.step)!.motions.find((m) => m.kind === 'collapse')!
+    expect(motion.exact).toBe(true)
+    for (const t of [0.25, 0.5, 0.75]) expect(checkNoStretch(motion.stateAt(t)), `t=${t}`).toEqual([])
+  })
+
+  it('blends a compound fold and marks it approximate', () => {
+    const petal = crane.foldSequence!.steps.find((s) => s.actions.some((a) => a.kind === 'petal'))!
+    const motion = stepPlayback(crane, petal.step)!.motions.find((m) => m.kind === 'petal')!
     expect(motion.exact).toBe(false)
     const a = motion.stateAt(0)
     const b = motion.stateAt(1)

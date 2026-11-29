@@ -155,6 +155,65 @@ export function layersBefore(before: FoldState, after: FoldState): { above: Arra
   return { above, faceSides }
 }
 
+/**
+ * A collapse whose creases cannot all turn at one rate may still fold rigidly with its mountains
+ * at one rate and its valleys at another (the square base: the book folds and the diagonal). For
+ * each time t the mountains are at t, and the valleys at the rate where the faces agree, found by
+ * search. Null when no such rate makes the faces agree.
+ */
+function collapseRates(
+  after: FoldState,
+  startAngles: number[],
+  endAngles: number[],
+  mismatchFor: (angles: number[]) => (t: number) => number,
+): ((t: number) => number[]) | null {
+  const group = after.edges.map((e, i) => (startAngles[i] === endAngles[i] ? -1 : e.assignment === 'V' ? 0 : e.assignment === 'M' ? 1 : -1))
+  if (!group.includes(0) || !group.includes(1)) return null
+  const ratesFor = (t: number, u: number) => group.map((g) => (g === 0 ? u : t))
+  const mismatch = (t: number, u: number) => {
+    const rate = ratesFor(t, u)
+    return mismatchFor(startAngles.map((a, i) => a + (endAngles[i]! - a) * rate[i]!))(t)
+  }
+  const refine = (t: number, lo: number, hi: number) => {
+    for (let i = 0; i < 50; i += 1) {
+      const m1 = lo + (hi - lo) / 3
+      const m2 = hi - (hi - lo) / 3
+      if (mismatch(t, m1) < mismatch(t, m2)) hi = m2
+      else lo = m1
+    }
+    return (lo + hi) / 2
+  }
+  // Follow the valleys' rate from 0 to 1 in small steps, each search starting where the last ended.
+  const N = 40
+  const table = [0]
+  for (let k = 1; k < N; k += 1) {
+    const t = k / N
+    const prev = table[k - 1]!
+    let best = prev
+    let bestMis = Infinity
+    for (let j = 0; j <= 20; j += 1) {
+      const u = Math.min(1, prev + (j / 20) * 0.25)
+      const m = mismatch(t, u)
+      if (m < bestMis) {
+        bestMis = m
+        best = u
+      }
+    }
+    const u = refine(t, Math.max(prev, best - 0.0125), Math.min(1, best + 0.0125))
+    if (mismatch(t, u) > TOLERANCE) return null
+    table.push(u)
+  }
+  table.push(1)
+  return (t) => {
+    const x = Math.min(1, Math.max(0, t)) * N
+    const k = Math.min(N - 1, Math.floor(x))
+    const guess = table[k]! + (table[k + 1]! - table[k]!) * (x - k)
+    if (t <= 0 || t >= 1) return ratesFor(t, Math.min(1, Math.max(0, t)))
+    const span = Math.max(1e-3, Math.abs(table[k + 1]! - table[k]!))
+    return ratesFor(t, refine(t, Math.max(0, guess - span), Math.min(1, guess + span)))
+  }
+}
+
 const maxDistance = (a: Vec3[], b: Vec3[]) => a.reduce((m, p, i) => Math.max(m, dist3(p, b[i]!)), 0)
 
 /**
@@ -198,7 +257,13 @@ export function actionMotion(
     options.turnDegrees,
   )
 
-  const anglesAt = (t: number) => startAngles.map((a, i) => a + (endAngles[i]! - a) * t)
+  // How far along each crease is at time t. Most motions turn every crease at the same rate; a
+  // collapse may need its valleys and mountains at different rates (see `collapseRates`).
+  let rateAt = (t: number) => startAngles.map(() => t)
+  const anglesAt = (t: number) => {
+    const rate = rateAt(t)
+    return startAngles.map((a, i) => a + (endAngles[i]! - a) * rate[i]!)
+  }
   const rigidAt = (t: number) => {
     const trial = cloneState(after)
     const angles = anglesAt(t)
@@ -207,10 +272,23 @@ export function actionMotion(
   }
   // The rigid motion is the real one when it starts and ends at the engine's states and the creases
   // agree with each other all the way.
-  const exact =
+  const isExact = () =>
     maxDistance(rigidAt(0).result.folded, startPositions) < TOLERANCE &&
     maxDistance(rigidAt(1).result.folded, after.folded) < TOLERANCE &&
     MOTION_SAMPLES.every((t) => rigidAt(t).result.mismatch < TOLERANCE)
+  let exact = isExact()
+  if (!exact && kind === 'collapse') {
+    const rates = collapseRates(after, startAngles, endAngles, (angles) => {
+      const trial = cloneState(after)
+      trial.edges.forEach((e, i) => (e.foldAngle = angles[i]!))
+      return (t: number) => geometryFromAngles(trial, root, rootPath(t)).mismatch
+    })
+    if (rates) {
+      rateAt = rates
+      exact = isExact()
+      if (!exact) rateAt = (t: number) => startAngles.map(() => t)
+    }
+  }
 
   const foldType = options.action ? foldTypeOf(options.action) : undefined
   const stateAt = (t: number): FoldState => {

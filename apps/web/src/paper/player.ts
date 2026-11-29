@@ -2,8 +2,8 @@
 import { drawCanvas } from './backends'
 import { type PaperTheme, drawList } from './draw'
 import type { ModelPaper } from './engine'
-import { Ease, type Rect, fit, invEaseFold, makeView } from './math'
-import { stageFrame } from './still'
+import { frameShot, shotFor } from './camera'
+import { Ease, type Rect, invEaseFold, makeView } from './math'
 
 export interface MotionInfo {
   index: number
@@ -98,20 +98,25 @@ export class Player {
   }
 
   private frame(instant: boolean) {
-    const sf = stageFrame(this.paper, this.si)
-    const base = { az: sf.view.az, el: sf.view.el, target: this.paper.centre }
-    const pts = sf.stand ? this.paper.scenePoints(this.paper.pose(this.si, 0, 1, { stand: 1, standY: sf.standY })) : this.paper.stepPoints(this.si)
+    const shot = shotFor(this.paper, this.si, this.mi)
+    if (this.finished) shot.margin = 1.45
     // Draw in device pixels: the view, the line widths and the shadows all use the same unit.
     const d = this.dpr
     const i = this.inset
     const r: Rect = { x: i.left * d, y: i.top * d, w: Math.max(60, this.W - i.left - i.right) * d, h: Math.max(60, this.H - i.top - i.bottom) * d }
-    const f = fit(pts, base, r, sf.stand || this.finished ? 1.45 : 1.28)
-    this.goal = { az: base.az, el: base.el, ...f, stand: sf.stand, standY: sf.standY }
+    const f = frameShot(shot, this.paper.centre, r)
+    this.goal = { az: f.az, el: f.el, scale: f.scale, cx: f.cx, cy: f.cy, stand: shot.stand, standY: shot.standY }
     if (instant) Object.assign(this.cam, this.goal)
   }
 
   private emit() {
     this.events.onMotion?.(motionInfo(this.paper, this.si, this.mi))
+  }
+
+  /** A new move: the camera follows it (a small move is shown closer). */
+  private nextMove() {
+    this.frame(this.reduce)
+    this.emit()
   }
 
   goStep(si: number, o: { play?: boolean; instant?: boolean } = {}) {
@@ -140,6 +145,7 @@ export class Player {
     this.goStep(si, { instant: true, play: false })
     if (!this.isStatic()) {
       this.mi = this.paper.step(this.si).m.length - 1
+      this.frame(true)
       this.phase = 'rest'
       this.t = T.rest
     }
@@ -162,7 +168,7 @@ export class Player {
         this.mi++
         this.phase = 'show'
         this.t = 0
-        this.emit()
+        this.nextMove()
       } else if (this.phase !== 'rest') {
         this.phase = 'rest'
         this.t = T.rest
@@ -206,7 +212,7 @@ export class Player {
     const mi = Math.floor(x)
     if (mi !== this.mi) {
       this.mi = mi
-      this.emit()
+      this.nextMove()
     }
     this.scrub = true
     this.scrubE = Ease.fold(x - mi)
@@ -243,7 +249,7 @@ export class Player {
     else if (this.phase === 'gap') {
       this.mi++
       this.phase = 'show'
-      this.emit()
+      this.nextMove()
     } else if (this.phase === 'rest') {
       this.t = len
       this.playing = false

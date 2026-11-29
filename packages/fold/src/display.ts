@@ -33,7 +33,7 @@ export interface DisplayMesh {
 }
 
 export interface DisplayOptions {
-  /** Space between layers in mm. */
+  /** Space between layers in mm (default 0.06: enough to tell layers apart, too little to show as stripes). */
   layerGapMm?: number
 }
 
@@ -53,7 +53,7 @@ export function displayMesh(state: FoldState, options: DisplayOptions = {}): Dis
 
 /** The pieces of a display mesh by vertex id, so a bent mesh can rebuild part of it. */
 export function displayParts(state: FoldState, options: DisplayOptions = {}) {
-  const gap = options.layerGapMm ?? 0.2
+  const gap = options.layerGapMm ?? 0.06
   const levels = faceLevels(state)
   const flat = isFlat(state)
   const normals = state.faces.map((_, f) => faceNormal(state, f))

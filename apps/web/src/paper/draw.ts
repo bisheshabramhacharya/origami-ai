@@ -17,6 +17,8 @@ export interface PaperTheme {
 
 export interface DrawEffects {
   mat?: boolean
+  /** The shadow on the mat (default on). */
+  shadow?: boolean
   matAlpha?: number
   lineAlpha?: number
   ghostAlpha?: number
@@ -208,7 +210,7 @@ export function drawList(scene: Scene, view: View, theme: PaperTheme, fx: DrawEf
   let height = 0
   for (const f of F) for (const p of f.p3) height = Math.max(height, p[2])
   const sizeK = 150 / Math.max(sw, sh)
-  ops.push({ op: 'shadow', polys: shadow, alpha: 0.2, blur: Math.max(2, view.scale * (1.2 + height * sizeK * 0.06)), contact: F.map((f) => f.s2) })
+  if (fx.shadow !== false) ops.push({ op: 'shadow', polys: shadow, alpha: 0.2, blur: Math.max(2, view.scale * (1.2 + height * sizeK * 0.06)), contact: F.map((f) => f.s2) })
 
   // Crease lines go with the top face that holds them.
   const lines: (SceneLine & { fade: number })[] = scene.lines.map((l) => ({ ...l, a: P3(l.a), b: P3(l.b), fade: 1 }))

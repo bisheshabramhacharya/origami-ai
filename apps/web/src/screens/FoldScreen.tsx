@@ -142,7 +142,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
     p.endScrub()
   }
 
-  const goalSpec = useMemo<StillSpec>(() => ({ model, step: si, margin: 1.16, mat: false }), [model, si])
+  const goalSpec = useMemo<StillSpec>(() => ({ model, step: si, margin: 1.16, mat: false, goal: true }), [model, si])
   const symbol = motion?.symbol ?? 'still'
   const ChipIcon = FOLD_ICON[symbol]
   const moves = motion?.count ?? 1
@@ -209,7 +209,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
                   </em>
                 ) : null}
               </div>
-              <GoalPicture spec={goalSpec} />
+              {si < model.steps.length - 1 ? <GoalPicture spec={goalSpec} /> : null}
             </>
           ) : (
             <div className="stage-diagram">
