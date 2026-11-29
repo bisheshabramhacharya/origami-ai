@@ -31,8 +31,8 @@ def read_css(web):
     return css.replace("url('/fonts/", "url('" + fonts)
 
 
-def media_ok(query, w, h):
-    """True when every feature in the query holds for a w x h screen (light, motion allowed)."""
+def media_ok(query, w, h, scheme='light'):
+    """True when every feature in the query holds for a w x h screen (in the given scheme, motion allowed)."""
     for name, value in re.findall(r'\(\s*([a-z-]+)\s*:\s*([^)]+?)\s*\)', query):
         if name in ('min-width', 'max-width', 'min-height', 'max-height'):
             v = float(re.match(r'[\d.]+', value).group(0))
@@ -45,7 +45,7 @@ def media_ok(query, w, h):
             if value != 'no-preference':
                 return False
         elif name == 'prefers-color-scheme':
-            if value != 'light':
+            if value != scheme:
                 return False
     return True
 
@@ -87,8 +87,8 @@ def flat_shadows(css):
     return re.sub(r'(box-shadow|--shadow-[a-z-]+|--oa-shadow-card)\s*:\s*([^;]+);', fix, css)
 
 
-def css_for(base, w, h):
-    css = re.sub(r'@media\s*([^{]+)\{', lambda m: '@media ' + ('all' if media_ok(m.group(1), w, h) else 'not all') + ' {', base)
+def css_for(base, w, h, scheme='light'):
+    css = re.sub(r'@media\s*([^{]+)\{', lambda m: '@media ' + ('all' if media_ok(m.group(1), w, h, scheme) else 'not all') + ' {', base)
     # Values WeasyPrint does not know: safe areas are 0, and the viewport is the page.
     css = re.sub(r'env\(safe-area-inset-[a-z]+\)', '0px', css)
     css = re.sub(r'max\(\s*([\d.]+px)\s*,\s*0px\s*\)', r'\1', css)
@@ -98,7 +98,7 @@ def css_for(base, w, h):
     css = flat_shadows(css)
     extra = f"""
 @page {{ size: {w}px {{H}}px; margin: 0; }}
-html, body {{ background: {GROUND}; }}
+html, body {{ background: {GROUND if scheme == 'light' else '#1F1C18'}; }}
 .screen {{ animation: none; }}
 input[data-ph] {{ color: var(--text-3); }}
 .still img {{ display: block; width: 100%; height: 100%; object-fit: cover; }}
@@ -175,13 +175,13 @@ def main():
     man = json.load(open(os.path.join(out, 'manifest.json')))
     svg_to_png(out, man['assets'])
     base = read_css(man['web'])
-    css = {vp: css_for(base, *size) for vp, size in VIEWPORTS.items()}
+    css = {(vp, sc): css_for(base, *size, sc) for vp, size in VIEWPORTS.items() for sc in ('light', 'dark')}
     groups = {}
     for p in man['pages']:
         if only and not re.search(only, p['viewport'] + '-' + p['name']):
             continue
         w, h = VIEWPORTS[p['viewport']]
-        img = render(os.path.join(out, p['html']), css[p['viewport']], w, h, p['full'])
+        img = render(os.path.join(out, p['html']), css[(p['viewport'], p.get('scheme', 'light'))], w, h, p['full'])
         folder = os.path.join(out, p['viewport'])
         os.makedirs(folder, exist_ok=True)
         img.save(os.path.join(folder, p['name'] + '.png'), optimize=True)
@@ -198,7 +198,7 @@ def main():
     for (group, vp), images in groups.items():
         cols = 6 if vp == 'phone' else 2
         cell = 300 if vp == 'phone' else 900
-        if group == 'screens':
+        if group in ('screens', 'dark'):
             images = [(n, im.crop((0, 0, im.width, min(im.height, VIEWPORTS[vp][1] * SCALE * 3)))) for n, im in images]
         contact_sheet(images, f'{group} ({vp})', os.path.join(sheets, f'{group}-{vp}.png'), cols, cell)
 

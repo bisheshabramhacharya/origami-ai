@@ -40,7 +40,46 @@
   --shadow-card: 0 0 0 1px rgba(30, 29, 26, 0.06), 0 1px 2px rgba(30, 29, 26, 0.06), 0 8px 24px rgba(30, 29, 26, 0.08);
   --shadow-button: 0 1px 2px rgba(30, 29, 26, 0.16), 0 4px 12px rgba(30, 29, 26, 0.12);
   --shadow-float: 0 0 0 0.5px rgba(30, 29, 26, 0.16), 0 4px 14px rgba(30, 29, 26, 0.12);
+  --disabled: rgba(30, 29, 26, 0.12);
+  /* The cutting mat, the same in light and dark, so pictures of paper always match the moving paper. */
+  --paper-mat: #A39D8F;
   color-scheme: light;
+}
+
+/* Dark appearance: the brand's dark theme (Kiln) for the chrome, following the system setting. The
+   paper keeps its own colours on the mat, as real paper would under a lamp. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-palette]) {
+    color-scheme: dark;
+    --oa-ground: #1F1C18;
+    --oa-ground-deep: #2B2722;
+    --oa-sheet: #2F2B26;
+    --oa-ink: #ECE6DA;
+    --oa-ink-soft: #B3AB9D;
+    --oa-ink-faint: #7F786C;
+    --oa-line: rgba(236, 230, 218, 0.12);
+    --oa-hairline: rgba(236, 230, 218, 0.17);
+    --oa-brand: #ECE6DA;
+    --oa-brand-deep: #FFFFFF;
+    --oa-on-brand: #1F1C18;
+    --oa-accent: #C9A45A;
+    --oa-accent-light: #D9B66C;
+    --text-2: #B3AB9D;
+    --text-3: #A0988A;
+    --accent-text: #D9B66C;
+    --stage-top: #2E2A25;
+    --stage-bottom: #24211D;
+    --card: #2A2621;
+    --card-line: rgba(236, 230, 218, 0.08);
+    --chip: rgba(42, 38, 33, 0.92);
+    --seg: rgba(236, 230, 218, 0.16);
+    --tint: rgba(201, 164, 90, 0.14);
+    --tint-strong: rgba(201, 164, 90, 0.22);
+    --shadow-card: 0 0 0 1px rgba(236, 230, 218, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
+    --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25);
+    --shadow-float: 0 0 0 0.5px rgba(236, 230, 218, 0.14), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --disabled: rgba(236, 230, 218, 0.12);
+  }
 }
 
 * {
@@ -192,6 +231,7 @@ h1:focus {
   font-weight: 600;
 }
 .lockup {
+  color: var(--text);
   display: flex;
   align-items: center;
   height: 44px;
@@ -286,24 +326,37 @@ h1:focus {
   width: 100%;
   height: 100%;
 }
+.art-diagram,
+.stage-diagram {
+  /* The cutting mat the moving paper lies on: stone, a fine grid, light from above. */
+  background-color: var(--paper-mat);
+  background-image: radial-gradient(120% 90% at 50% 25%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+  background-size: 100% 100%, var(--grid, 14px) var(--grid, 14px), var(--grid, 14px) var(--grid, 14px);
+  background-position: center;
+}
 .art-diagram {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: 8px;
+}
+.art-diagram.big,
+.feature-art .art-diagram,
+.done-stage .art-diagram,
+.stage-diagram {
+  --grid: 28px;
 }
 .diagram-art {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 .stage-diagram .diagram-art {
-  max-width: 520px;
-  max-height: 520px;
+  max-width: 560px;
+  max-height: 560px;
 }
 
 /* ---------- library ---------- */
@@ -389,7 +442,7 @@ h1:focus {
   transition: opacity 0.2s, background 0.2s;
 }
 .search-btn:disabled {
-  background: rgba(30, 29, 26, 0.12);
+  background: var(--disabled);
   color: var(--text-3);
   cursor: default;
 }
@@ -434,54 +487,13 @@ h1:focus {
   cursor: default;
 }
 
-/* Pick up where you left off */
-.continue {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px 12px 12px;
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--shadow-card);
-}
-.continue-art {
-  flex: none;
-  width: 72px;
-  height: 72px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
-}
-.continue-body {
-  flex: 1;
-  min-width: 0;
-  display: block;
-}
-.continue-body > span {
-  display: block;
-}
-.continue-body > * + * {
-  margin-top: 4px;
-}
-.continue-title {
-  font: 600 17px/1.2 var(--font-display);
-  letter-spacing: -0.015em;
-}
-.continue-meta {
-  font-size: 13px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .meter {
   display: block;
   height: 4px;
+  max-width: 320px;
   border-radius: 2px;
   background: var(--seg);
   overflow: hidden;
-  margin-top: 4px;
 }
 .meter i {
   display: block;
@@ -524,6 +536,39 @@ h1:focus {
 .feature-btn {
   margin-top: 6px;
   width: 100%;
+}
+.continue-meta {
+  font: 500 14px/1.3 var(--font-text);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.feature-body > .meter {
+  margin-top: 10px;
+}
+.feature-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.feature-body > .feature-actions {
+  margin-top: 12px;
+}
+.feature-actions .feature-btn {
+  margin-top: 0;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 600 15px/1 var(--font-text);
+  color: var(--text-2);
+  border-radius: 10px;
+}
+.text-link:hover {
+  color: var(--text);
+  background: var(--oa-line);
 }
 .facts {
   display: flex;
@@ -624,16 +669,15 @@ h1:focus {
 }
 
 .cards {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 .cards > * {
-  flex: 1 1 0;
   min-width: 0;
 }
 .small-card {
-  display: flex;
-  flex-direction: column;
+  display: block;
   border-radius: 18px;
   overflow: hidden;
   background: var(--card);
@@ -646,22 +690,31 @@ h1:focus {
   background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
 }
 .small-body {
+  display: block;
   padding: 12px 14px 14px;
-  flex: 1;
 }
 .small-text {
   font-size: 13px;
 }
-.small-body .facts-line,
 .row-body .facts-line,
 .list-body .facts-line {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.small-body .facts-line {
+  padding-top: 6px;
+}
 
 .list > li + li {
   margin-top: 10px;
+}
+.list > li {
+  display: flex;
+}
+.list-row {
+  flex: 1;
+  min-width: 0;
 }
 .list .list-art {
   width: 80px;
@@ -791,6 +844,9 @@ h1:focus {
   flex: 1 1 0;
   min-width: 0;
 }
+.prog-bar {
+  margin: -12px 0 -12px;
+}
 .segs {
   display: flex;
   gap: 3px;
@@ -798,7 +854,7 @@ h1:focus {
 .seg {
   flex: 1 1 0;
   min-width: 0;
-  height: 20px;
+  height: 44px;
   display: flex;
   align-items: center;
 }
@@ -942,10 +998,6 @@ h1:focus {
 .card > * + * {
   margin-top: 6px;
 }
-.card-eyebrow,
-.card .note {
-  display: none;
-}
 .card h1 {
   font-size: 24px;
   letter-spacing: -0.022em;
@@ -970,10 +1022,6 @@ h1:focus {
 .tip b {
   color: var(--text);
   font-weight: 600;
-}
-.card .note {
-  font-size: 13px;
-  color: var(--text-3);
 }
 
 .player {
@@ -1292,9 +1340,6 @@ h1:focus {
     width: 44px;
     height: 44px;
   }
-  .continue {
-    max-width: 640px;
-  }
   .feature {
     flex-direction: row;
     min-height: 380px;
@@ -1327,6 +1372,10 @@ h1:focus {
     min-width: 168px;
     margin-top: 10px;
   }
+  .feature-actions {
+    flex-direction: row;
+    gap: 12px;
+  }
   .lib > .lib-section {
     margin-top: 44px;
   }
@@ -1346,6 +1395,7 @@ h1:focus {
   .list {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
     gap: 12px;
   }
   .list > li + li {
@@ -1408,10 +1458,6 @@ h1:focus {
   }
   .card > * + * {
     margin-top: 8px;
-  }
-  .card-eyebrow,
-  .card .note {
-    display: block;
   }
   .card h1 {
     font-size: 30px;

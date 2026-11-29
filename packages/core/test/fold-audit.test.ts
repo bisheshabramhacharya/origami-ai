@@ -22,16 +22,16 @@ describe('grounded check: the folds a Step does are the folds it declares', () =
     expect(auditFoldSequence(crane)).toEqual([])
   })
 
-  it('a crane with petal-fold removed from Step 9 fails, naming the Model, the Step and the fold kind', () => {
+  it('a crane with petal-fold removed from its first petal fold Step fails, naming the Model, the Step and the fold kind', () => {
     const broken: Model = {
       ...crane,
-      steps: crane.steps.map((s) => (s.id === 'crane-9' ? { ...s, operations: s.operations.filter((o) => o !== 'petal-fold') } : s)),
+      steps: crane.steps.map((s) => (s.id === 'crane-11' ? { ...s, operations: s.operations.filter((o) => o !== 'petal-fold') } : s)),
     }
     const errors = auditLibrary([broken]).issues.filter((issue) => issue.severity === 'error')
     expect(errors).toHaveLength(1)
     expect(errors[0]).toMatchObject({ modelId: 'origami-crane' })
     expect(errors[0]!.message).toContain('origami-crane')
-    expect(errors[0]!.message).toContain('crane-9')
+    expect(errors[0]!.message).toContain('crane-11')
     expect(errors[0]!.message).toContain('petal')
     expect(errors[0]!.message).toContain('"petal-fold"')
   })
@@ -39,7 +39,7 @@ describe('grounded check: the folds a Step does are the folds it declares', () =
   it('a reverse fold must be declared as reverse-fold', () => {
     const broken: Model = {
       ...crane,
-      steps: crane.steps.map((s) => (s.id === 'crane-12' ? { ...s, operations: s.operations.filter((o) => o !== 'reverse-fold') } : s)),
+      steps: crane.steps.map((s) => (s.id === 'crane-16' ? { ...s, operations: s.operations.filter((o) => o !== 'reverse-fold') } : s)),
     }
     const messages = auditFoldSequence(broken).map((issue) => issue.message)
     expect(messages).toEqual([expect.stringContaining('inside-reverse')])

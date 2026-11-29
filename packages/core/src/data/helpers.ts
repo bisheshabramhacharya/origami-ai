@@ -10,6 +10,8 @@ export interface StepConfig {
   checkpoints?: string[]
   commonMistakes?: string[]
   durationSeconds?: number
+  phase?: string
+  tip?: string
 }
 
 export function step(config: StepConfig): Step {
@@ -23,6 +25,8 @@ export function step(config: StepConfig): Step {
     checkpoints: config.checkpoints ?? [],
     commonMistakes: config.commonMistakes ?? [],
     durationSeconds: config.durationSeconds ?? 45,
+    ...(config.phase ? { phase: config.phase } : {}),
+    ...(config.tip ? { tip: config.tip } : {}),
   }
 }
 

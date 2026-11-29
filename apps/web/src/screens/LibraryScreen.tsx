@@ -30,6 +30,11 @@ export function LibraryScreen({ progress, query, onSearch, refine }: LibraryProp
   const resume = latest(progress)
   const resumeCourse = resume ? courseById(resume[0]) : undefined
   const resumeStep = resume && resumeCourse && resume[1].step <= resumeCourse.end ? resume[1].step : null
+  // One hero: the fold in progress when there is one, otherwise the featured model. Never both.
+  const continuing = resumeCourse && resumeStep !== null ? { course: resumeCourse, step: resumeStep } : null
+  const heroId = continuing ? continuing.course.id : FEATURED[0]?.id
+  const rest = FEATURED.filter((c) => c.id !== heroId)
+  const restLabel = rest.every((c) => /easy/i.test(c.level)) ? 'Quick and easy' : 'Watch and fold'
 
   return (
     <main className="screen library" data-screen="library">
@@ -79,16 +84,14 @@ export function LibraryScreen({ progress, query, onSearch, refine }: LibraryProp
               ))}
             </div>
 
-            {resumeCourse && resumeStep !== null ? <ContinueCard course={resumeCourse} step={resumeStep} /> : null}
+            {continuing ? <ContinueHero course={continuing.course} step={continuing.step} /> : FEATURED[0] ? <FeatureCard course={FEATURED[0]} /> : null}
 
-            {FEATURED[0] ? <FeatureCard course={FEATURED[0]} progress={progress} primary={!resumeCourse} resumed={resumeCourse?.id === FEATURED[0].id} /> : null}
-
-            {FEATURED.length > 1 ? (
+            {rest.length ? (
               <section className="lib-section" aria-labelledby="quick">
                 <h2 id="quick" className="section-label">
-                  Quick and easy
+                  {restLabel}
                 </h2>
-                {FEATURED.slice(1).map((c) => (
+                {rest.map((c) => (
                   <RowCard key={c.id} course={c} progress={progress} />
                 ))}
               </section>
@@ -118,44 +121,58 @@ function placeLabel(course: Course, progress: Progress): string | null {
   return p && p.step > 0 && p.step <= course.end ? `Continue at step ${p.step + 1}` : null
 }
 
-function ContinueCard({ course, step }: { course: Course; step: number }) {
+/** Where a card goes: back into the fold when one is under way, otherwise to "Before you start". */
+function cardHref(course: Course, progress: Progress): string {
+  const p = progress[course.id]
+  return placeLabel(course, progress) && p ? href.fold(course.id, p.step) : href.prepare(course.id)
+}
+
+/** The fold in progress, as the library's hero: where you are, and one way back in. */
+function ContinueHero({ course, step }: { course: Course; step: number }) {
   const total = course.end + 1
+  const title = course.model.steps[step]?.title
   return (
-    <a className="continue" href={href.fold(course.id, step)} aria-label={`Continue the ${course.noun} at step ${step + 1}`}>
-      <span className="continue-art">
-        <CourseArt course={course} step={Math.max(0, step - 1)} width={160} height={160} />
-      </span>
-      <span className="continue-body">
-        <span className="continue-title">{course.name}</span>
-        <span className="continue-meta">
+    <article className="feature continuing">
+      <a className="feature-art" href={href.fold(course.id, step)} tabIndex={-1} aria-hidden="true">
+        <CourseArt course={course} step={Math.max(0, step - 1)} width={560} height={380} />
+      </a>
+      <div className="feature-body">
+        <span className="eyebrow accent">Continue</span>
+        <h2 className="serif">{course.name}</h2>
+        <p className="continue-meta">
           Step {step + 1} of {total} · {phaseOf(course, step).name}
-        </span>
+        </p>
         <span className="meter" aria-hidden="true">
           <i style={{ width: `${Math.round((step / total) * 100)}%` }} />
         </span>
-      </span>
-      <span className="btn primary small">Continue</span>
-    </a>
+        {title ? <p>Next up: {title}.</p> : null}
+        <div className="feature-actions">
+          <a className="btn primary feature-btn" href={href.fold(course.id, step)} aria-label={`Continue the ${course.noun} at step ${step + 1}`}>
+            Continue
+          </a>
+          <a className="text-link" href={href.prepare(course.id)} aria-label={`Start the ${course.noun} again`}>
+            Start again
+          </a>
+        </div>
+      </div>
+    </article>
   )
 }
 
-function FeatureCard({ course, progress, primary, resumed }: { course: Course; progress: Progress; primary: boolean; resumed: boolean }) {
-  // The card above already offers to continue this one; here it can start again.
-  const place = resumed ? null : placeLabel(course, progress)
-  const label = resumed ? 'Start again' : place ?? 'Start'
-  const to = place ? href.fold(course.id, progress[course.id]!.step) : href.prepare(course.id)
+function FeatureCard({ course }: { course: Course }) {
+  const to = href.prepare(course.id)
   return (
     <article className="feature">
       <a className="feature-art" href={to} tabIndex={-1} aria-hidden="true">
         <CourseArt course={course} width={560} height={380} />
       </a>
       <div className="feature-body">
-        <span className="eyebrow">Model</span>
+        <span className="eyebrow">Start here</span>
         <h2 className="serif">{course.name}</h2>
         <p>{course.blurb}</p>
         <Facts course={course} />
-        <a className={`btn ${primary ? 'primary' : 'quiet'} feature-btn`} href={to} aria-label={`${label}: ${course.name}`}>
-          {label}
+        <a className="btn primary feature-btn" href={to} aria-label={`Start the ${course.noun}`}>
+          Start
         </a>
       </div>
     </article>
@@ -165,7 +182,7 @@ function FeatureCard({ course, progress, primary, resumed }: { course: Course; p
 function RowCard({ course, progress }: { course: Course; progress: Progress }) {
   const place = placeLabel(course, progress)
   return (
-    <a className="row-card" href={href.prepare(course.id)}>
+    <a className="row-card" href={cardHref(course, progress)}>
       <span className="row-art">
         <CourseArt course={course} width={300} height={220} />
       </span>
@@ -184,14 +201,14 @@ function RowCard({ course, progress }: { course: Course; progress: Progress }) {
 function SmallCard({ course, progress }: { course: Course; progress: Progress }) {
   const place = placeLabel(course, progress)
   return (
-    <a className="small-card" href={href.prepare(course.id)}>
+    <a className="small-card" href={cardHref(course, progress)}>
       <span className="small-art">
         <CourseArt course={course} width={300} height={200} />
       </span>
       <span className="small-body">
         <span className="small-title">{course.name}</span>
         <span className="small-text">{place ?? course.blurb}</span>
-        <Facts course={course} compact />
+        <Facts course={course} compact short />
       </span>
     </a>
   )

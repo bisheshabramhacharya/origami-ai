@@ -1,5 +1,5 @@
-// What the app says about each thing to fold: short names, phases, tips and camera angles. The
-// Models themselves (steps, paper, time) come from the seed library in @origami/core.
+// What the app says about each thing to fold: short names, blurbs and camera angles. The Models
+// themselves (steps, their phases and tips, paper, time) come from the seed library in @origami/core.
 import { type Model, SEED_LIBRARY, SEED_MODELS, difficultyLabel } from '@origami/core'
 import { hasPaper } from '../paper/engine'
 
@@ -22,11 +22,12 @@ interface ModelContent {
   /** As in "Your crane is done." */
   noun: string
   blurb: string
-  phases?: Phase[]
-  tips?: Record<number, string>
+  /** The line under "Your crane is done.": a moment to enjoy, not another instruction. */
   done?: string
+  /** The Model to suggest when this one is done. */
+  next?: string
   /** Camera per Step index (n Steps). Index n is the finished model. */
-  view?: (i: number, n: number) => StageView
+  view?: (i: number, n: number, model: Model) => StageView
 }
 
 const TOP: StageView = { az: -12, el: 62 }
@@ -36,24 +37,11 @@ const CONTENT: Record<string, ModelContent> = {
     name: 'Crane',
     noun: 'crane',
     blurb: 'The classic. A bird with open wings, from one square.',
-    phases: [
-      { name: 'Creases', from: 0, to: 3 },
-      { name: 'Square base', from: 4, to: 4 },
-      { name: 'Bird base', from: 5, to: 9 },
-      { name: 'Shape', from: 10, to: 13 },
-    ],
-    tips: {
-      4: 'Use the creases you made. When you push the sides in, the paper wants to collapse by itself.',
-      8: 'This is the hardest move. Lift the flap slowly and let the creases from the last step guide it.',
-      9: 'Turn the model over first. Then do the kite folds, the top fold and the squash again.',
-      11: 'Open the layers a little, push the point up between them, then press it flat.',
-      12: 'Keep the head small. Pinch near the tip and fold it down inside the neck.',
-    },
-    done: 'Pull the wings apart a little and press the base flat, so it stands. Then give it to someone.',
-    view: (i, n) => {
+    done: 'Folded from one square, with no cuts and no glue. The story goes that a thousand of them grant a wish.',
+    view: (i, n, model) => {
       if (i >= n - 1) return { az: -52, el: 20, stand: true }
       if (i === n - 2) return { az: -28, el: 40 }
-      if (i >= 10) return { az: -30, el: 36 }
+      if (model.steps[i]?.phase === 'Shape') return { az: -30, el: 36 }
       return TOP
     },
   },
@@ -61,17 +49,8 @@ const CONTENT: Record<string, ModelContent> = {
     name: 'Paper plane',
     noun: 'plane',
     blurb: 'A few sharp folds, and it flies fast and straight.',
-    phases: [
-      { name: 'Crease', from: 0, to: 0 },
-      { name: 'Nose', from: 1, to: 2 },
-      { name: 'Wings', from: 3, to: 5 },
-    ],
-    tips: {
-      1: 'Line each top edge up with the centre crease exactly. A gap makes the plane turn.',
-      3: 'Keep the folded flaps on the outside.',
-      4: 'Make both wings the same size, or the plane rolls.',
-    },
     done: 'Hold it under the body and throw it gently forward. If it dives, bend the back of both wings up a little.',
+    next: 'origami-crane',
     view: (i, n) => {
       if (i >= n - 1) return { az: -150, el: 24 }
       if (i >= 3) return { az: -18, el: 52 }
@@ -120,13 +99,21 @@ function courseFromModel(model: Model): Course {
     end: model.steps.length - 1,
     minutes: model.timeMinutes.max,
     level: difficultyLabel(model.difficulty),
+    next: c?.next,
     moving: hasPaper(model),
   }
 }
 
-function practice(id: string, modelId: string, name: string, end: number, blurb: string, level: string, next: string): Course | null {
+/** The last Step of a phase, by its name, or -1. */
+function lastOfPhase(model: Model, phase: string): number {
+  return model.steps.reduce((last, s, i) => (s.phase === phase ? i : last), -1)
+}
+
+function practice(id: string, modelId: string, name: string, phase: string, blurb: string, level: string, next: string): Course | null {
   const model = modelFor(modelId)
   if (!model) return null
+  const end = lastOfPhase(model, phase)
+  if (end < 0) return null
   const base = courseFromModel(model)
   return {
     ...base,
@@ -147,8 +134,8 @@ const dart = modelFor('paper-plane-dart')
 
 /** The two bases the crane is built on, to practise on their own. */
 export const PRACTICE: Course[] = [
-  practice('square-base', 'origami-crane', 'Square base', 4, 'The first five steps. Many models start here.', 'Easy', 'bird-base'),
-  practice('bird-base', 'origami-crane', 'Bird base', 9, 'The base for the crane and many birds.', 'Medium', 'origami-crane'),
+  practice('square-base', 'origami-crane', 'Square base', 'Square base', 'Where many models start.', 'Easy', 'bird-base'),
+  practice('bird-base', 'origami-crane', 'Bird base', 'Bird base', 'The base of the crane.', 'Medium', 'origami-crane'),
 ].filter((c): c is Course => c !== null)
 
 /** Models with moving paper, the best first. */
@@ -173,10 +160,17 @@ export function courseForModel(model: Model): Course {
   return courseById(model.id) ?? courseFromModel(model)
 }
 
+/** The phases of a course, read from its Steps: each run of Steps with the same phase is one. */
 export function phasesFor(course: Course): Phase[] {
-  const own = CONTENT[course.model.id]?.phases
-  const phases = own ?? [{ name: 'Steps', from: 0, to: course.model.steps.length - 1 }]
-  return phases.filter((p) => p.from <= course.end).map((p) => ({ ...p, to: Math.min(p.to, course.end) }))
+  const phases: Phase[] = []
+  course.model.steps.forEach((step, i) => {
+    if (i > course.end) return
+    const name = step.phase ?? 'Steps'
+    const last = phases[phases.length - 1]
+    if (last && last.name === name) last.to = i
+    else phases.push({ name, from: i, to: i })
+  })
+  return phases
 }
 
 export function phaseOf(course: Course, i: number): Phase {
@@ -185,12 +179,12 @@ export function phaseOf(course: Course, i: number): Phase {
 }
 
 export function tipFor(course: Course, i: number): string | null {
-  return CONTENT[course.model.id]?.tips?.[i] ?? null
+  return course.model.steps[i]?.tip ?? null
 }
 
 export function doneTextFor(course: Course): string {
-  if (course.kind === 'practice') return 'Fold it two or three more times. Soon your hands will know it.'
-  return CONTENT[course.model.id]?.done ?? course.model.tips[0] ?? 'Well done. Fold another one, and it gets easier every time.'
+  if (course.kind === 'practice') return 'Fold it two or three more times, and your hands will know it.'
+  return CONTENT[course.model.id]?.done ?? 'Well done. Each one you fold comes out a little crisper.'
 }
 
 /**
@@ -200,7 +194,7 @@ export function doneTextFor(course: Course): string {
 export function viewFor(model: Model, i: number, flat: boolean): StageView {
   const n = model.steps.length
   const own = CONTENT[model.id]?.view
-  if (own) return own(i, n)
+  if (own) return own(i, n, model)
   if (i >= n - 1) return { az: -40, el: 26 }
   return flat ? TOP : { az: -28, el: 40 }
 }

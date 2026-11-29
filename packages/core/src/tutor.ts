@@ -25,7 +25,7 @@ const ANALOGIES = [
   'It is like closing a book cover: the line you already made is the hinge, and everything swings on that one line.',
   'Think of it like folding a letter to fit an envelope: same motion, just lining the edges up carefully.',
   'Picture a paper fan: the whole shape only moves along the lines you have already pressed.',
-  'It is the same move as closing a laptop lid - one straight hinge, everything else stays put.',
+  'It is the same move as closing a laptop lid: one straight hinge, and everything else stays put.',
 ]
 
 const TROUBLESHOOT_PROMPTS = [
@@ -49,8 +49,8 @@ export function describeDiagram(diagram: Diagram): string {
     const valleyCount = folds.filter((fold) => fold.kind === 'fold' && fold.fold === 'valley').length
     const mountainCount = folds.filter((fold) => fold.kind === 'fold' && fold.fold === 'mountain').length
     const bits: string[] = []
-    if (valleyCount > 0) bits.push(`${valleyCount} dashed blue line${valleyCount === 1 ? '' : 's'}`)
-    if (mountainCount > 0) bits.push(`${mountainCount} dash-dot red line${mountainCount === 1 ? '' : 's'}`)
+    if (valleyCount > 0) bits.push(`${valleyCount} dashed line${valleyCount === 1 ? '' : 's'}`)
+    if (mountainCount > 0) bits.push(`${mountainCount} dash-dot line${mountainCount === 1 ? '' : 's'}`)
     if (bits.length > 0) parts.push(`The diagram shows ${bits.join(' and ')}.`)
   }
   if (arrows.length > 0) {
@@ -88,9 +88,9 @@ function joinSentences(parts: Array<string | undefined>): string {
 function expansion(step: Step, model: Model, attemptIndex: number): string {
   const operations = describeOperations(step.operations)
   const checkpoint = step.checkpoints[attemptIndex % Math.max(1, step.checkpoints.length)]
-  const tip = model.tips[attemptIndex % Math.max(1, model.tips.length)]
+  const tip = step.tip ?? model.tips[attemptIndex % Math.max(1, model.tips.length)]
   return joinSentences([
-    `${step.title} - in full`,
+    `In full: ${step.title}`,
     `What you are doing here: ${operations}`,
     step.instruction,
     checkpoint ? `Stop when: ${checkpoint}` : undefined,
