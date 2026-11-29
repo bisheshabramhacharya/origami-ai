@@ -719,19 +719,15 @@ h1:focus {
   overflow: hidden;
   background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
 }
-.prep-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.prep-body > * + * {
+  margin-top: 8px;
 }
 .prep-body h1 {
   font-size: 30px;
   letter-spacing: -0.025em;
 }
-.checklist {
-  display: flex;
-  flex-direction: column;
-  margin: 8px 0 20px;
+.prep-body > .checklist {
+  margin: 12px 0 20px;
 }
 .checklist li {
   display: flex;

@@ -187,8 +187,12 @@ def main():
         img.save(os.path.join(folder, p['name'] + '.png'), optimize=True)
         if p['full'] and img.height > h * SCALE:
             img.crop((0, 0, img.width, h * SCALE)).save(os.path.join(folder, p['name'] + '-top.png'), optimize=True)
-        groups.setdefault((p['group'], p['viewport']), []).append((p['name'], img))
         print(p['viewport'], p['name'], img.size, flush=True)
+    # Contact sheets from every picture on disk, so a filtered run keeps the whole set.
+    for p in man['pages']:
+        f = os.path.join(out, p['viewport'], p['name'] + '.png')
+        if os.path.exists(f):
+            groups.setdefault((p['group'], p['viewport']), []).append((p['name'], Image.open(f).convert('RGB')))
     sheets = os.path.join(out, 'sheets')
     os.makedirs(sheets, exist_ok=True)
     for (group, vp), images in groups.items():
