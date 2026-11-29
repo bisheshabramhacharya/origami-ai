@@ -25,6 +25,7 @@
   --stage-top: #e4e0d7;
   --stage-bottom: #cfcabe;
   --card: #f4f1ea;
+  --card-clear: rgba(244, 241, 234, 0);
   --card-line: rgba(30, 29, 26, 0.09);
   --chip: rgba(244, 241, 234, 0.94);
   --seg: rgba(30, 29, 26, 0.14);
@@ -70,6 +71,7 @@
     --stage-top: #2E2A25;
     --stage-bottom: #24211D;
     --card: #2A2621;
+    --card-clear: rgba(42, 38, 33, 0);
     --card-line: rgba(236, 230, 218, 0.08);
     --chip: rgba(42, 38, 33, 0.92);
     --seg: rgba(236, 230, 218, 0.16);
@@ -545,6 +547,25 @@ h1:focus {
 .feature-body > .meter {
   margin-top: 10px;
 }
+.continue-next {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.feature-body .continue-next {
+  color: var(--text);
+  font: 600 17px/1.3 var(--font-display);
+  letter-spacing: -0.012em;
+}
+.continue-next span {
+  font: 600 11px/1.2 var(--font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.feature-body > .continue-next {
+  margin-top: 14px;
+}
 .feature-actions {
   display: flex;
   flex-direction: column;
@@ -754,6 +775,15 @@ h1:focus {
   font-size: 14px;
   color: var(--text-2);
 }
+/* Near misses: apart from the results, quieter, never more than two. */
+.related {
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--oa-line);
+}
+.related > .list {
+  margin-top: 12px;
+}
 
 /* ---------- prepare ---------- */
 .prep {
@@ -879,6 +909,7 @@ h1:focus {
 }
 
 .fold-main {
+  --card-h: 328px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -886,8 +917,8 @@ h1:focus {
 }
 .stage {
   position: relative;
-  flex: 1;
-  min-height: 260px;
+  flex: 1 1 0;
+  min-height: 200px;
   margin: 0 var(--gutter-r) 0 var(--gutter);
   border-radius: 22px;
   overflow: hidden;
@@ -985,6 +1016,8 @@ h1:focus {
   padding: 3px 0 2px;
 }
 
+/* The panel under the stage has one height for the whole fold, on every step: the stage never resizes, so the paper
+   never rescales, and Back and Next stay under the thumb. The words scroll inside it when a step needs more room. */
 .panel {
   display: flex;
   flex-direction: column;
@@ -992,14 +1025,40 @@ h1:focus {
   flex: none;
 }
 .card {
-  padding: 16px var(--gutter-r) 16px var(--gutter);
+  --fade-to: var(--oa-ground);
+  height: var(--card-h);
+  display: flex;
+  flex-direction: column;
+  padding: 14px var(--gutter-r) 16px var(--gutter);
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
-.card > * + * {
+.card > .text {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.card > .text::-webkit-scrollbar {
+  display: none;
+}
+/* A soft edge where more words wait below. Pinned to the bottom of the box while it scrolls; it sits on empty space at the end. */
+.card > .text::after {
+  content: '';
+  display: block;
+  position: sticky;
+  bottom: 0;
+  height: 14px;
+  background: linear-gradient(180deg, transparent, var(--fade-to));
+  pointer-events: none;
+}
+.text > * + * {
   margin-top: 6px;
 }
 .card h1 {
   font-size: 24px;
+  line-height: 1.15;
   letter-spacing: -0.022em;
 }
 .instr {
@@ -1008,32 +1067,78 @@ h1:focus {
   color: var(--text-2);
   max-width: 48ch;
 }
+.text > .tip {
+  margin-top: 10px;
+}
 .tip {
   font-size: 14px;
   line-height: 1.45;
   color: var(--text-2);
   background: var(--tint);
   border-radius: 12px;
-  padding: 10px 12px;
 }
-.card > .tip {
-  margin-top: 10px;
+.tip summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 12px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.tip summary::-webkit-details-marker {
+  display: none;
+}
+.tip summary:focus-visible {
+  outline-offset: 0;
 }
 .tip b {
+  flex: none;
   color: var(--text);
   font-weight: 600;
 }
+.tip-text {
+  flex: 1;
+  min-width: 0;
+}
+/* Closed: the first line only, ending in an ellipsis. Clamped rather than kept on one line, so a long tip never widens the panel. */
+.tip:not([open]) .tip-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+.tip summary svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-3);
+  transform: rotate(90deg);
+  transition: transform 0.2s var(--ease);
+}
+.tip[open] summary svg {
+  transform: rotate(-90deg);
+}
 
 .player {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.card > .player {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .card > .actions {
-  margin-top: 10px;
+  flex: none;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.icon-btn.play {
+  background: var(--tint-strong);
+  color: var(--text);
+}
+.icon-btn.play:hover {
+  background: var(--oa-line);
 }
 .ruler {
   --p: 0%;
@@ -1089,9 +1194,9 @@ h1:focus {
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  font: 600 13px/1 var(--font-text);
+  font: 600 14px/1 var(--font-text);
   font-variant-numeric: tabular-nums;
-  color: var(--text-2);
+  color: var(--text);
 }
 .speed:hover {
   background: var(--oa-line);
@@ -1145,15 +1250,29 @@ h1:focus {
   display: none;
 }
 
+/* Step pictures that do not move have no player, so their panel is one row shorter. */
+.fold.diagram .card {
+  height: calc(var(--card-h) - 52px);
+}
+
+/* Shorter phones: the panel gives a little room back to the stage; nothing is hidden, the words scroll. */
 @media (max-height: 760px) and (max-width: 899px) {
-  .tip {
-    display: none;
+  .fold-main {
+    --card-h: 300px;
   }
   .card h1 {
     font-size: 22px;
   }
   .instr {
     font-size: 15px;
+  }
+}
+@media (max-height: 680px) and (max-width: 899px) {
+  .fold-main {
+    --card-h: 276px;
+  }
+  .card {
+    padding-top: 10px;
   }
 }
 
@@ -1446,21 +1565,47 @@ h1:focus {
   .stage {
     margin: 0;
   }
+  .fold-main {
+    --card-h: 364px;
+  }
   .panel {
+    position: relative;
     width: 392px;
     background: var(--card);
     border-radius: 22px;
     box-shadow: var(--shadow-card);
-    overflow: auto;
+    overflow: hidden;
+  }
+  /* Soft edges on the list of steps, so a row is never cut hard by the card. */
+  .panel::before,
+  .panel::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .panel::before {
+    top: calc(var(--card-h) + 1px);
+    height: 14px;
+    background: linear-gradient(180deg, var(--card), var(--card-clear));
+  }
+  .panel::after {
+    bottom: 0;
+    height: 30px;
+    background: linear-gradient(180deg, var(--card-clear), var(--card) 90%);
   }
   .card {
+    --fade-to: var(--card);
     padding: 24px 24px 20px;
   }
-  .card > * + * {
+  .text > * + * {
     margin-top: 8px;
   }
   .card h1 {
-    font-size: 30px;
+    font-size: 28px;
+    line-height: 1.12;
   }
   .fold-chip {
     left: 16px;
@@ -1480,13 +1625,38 @@ h1:focus {
   .goal.big .still {
     height: 228px;
   }
+  /* The list of steps takes what is left of the panel and scrolls on its own, with soft edges so a row is never cut hard. */
   .step-list {
     display: block;
-    padding: 8px 12px 16px;
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 12px 0;
     border-top: 1px solid var(--oa-line);
+    scrollbar-width: thin;
+  }
+  .step-list::after {
+    content: '';
+    display: block;
+    height: 20px;
   }
   .step-list .grp {
+    margin-top: 4px;
+  }
+  .step-list .grp.finished + .grp:not(.finished) {
     margin-top: 8px;
+  }
+  .step-list .count {
+    margin-left: auto;
+    font: 500 12px/1 var(--font-text);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .step-list .finished a {
+    color: var(--text-2);
+    font-weight: 500;
   }
   .step-list .phase-name {
     display: block;
@@ -1500,8 +1670,8 @@ h1:focus {
     display: flex;
     gap: 10px;
     align-items: center;
-    min-height: 40px;
-    padding: 6px 12px;
+    min-height: 36px;
+    padding: 5px 12px;
     border-radius: 10px;
     color: var(--text-2);
     font-size: 14px;
@@ -1557,6 +1727,11 @@ h1:focus {
   }
   .done-body .actions {
     max-width: 400px;
+  }
+}
+@media (min-width: 900px) and (max-height: 720px) {
+  .fold-main {
+    --card-h: 340px;
   }
 }
 

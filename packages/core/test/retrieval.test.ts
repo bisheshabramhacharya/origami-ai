@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   SEED_LIBRARY,
   evaluateConstraints,
+  findMatches,
   findOptions,
   getModel,
   mergeBrief,
@@ -154,5 +155,40 @@ describe('ranking behaviour', () => {
     expect(paperCompatible('kami', ['printer'])).toBe(false)
     expect(paperCompatible('cardstock', ['printer'])).toBe(false)
     expect(paperCompatible('cardstock', [])).toBe(true)
+  })
+})
+
+describe('search results keep to what was asked for', () => {
+  const ids = (options: { model: { id: string } }[]) => options.map((option) => option.model.id)
+
+  it('"a crane" shows the crane alone, with at most two other birds offered apart, and no butterfly or frog', () => {
+    const results = findMatches(parseBriefHeuristic('a crane'), SEED_LIBRARY)
+    expect(ids(results.matches)).toEqual(['origami-crane'])
+    expect(results.related.length).toBeLessThanOrEqual(2)
+    for (const option of results.related) expect(option.model.objectTags).toContain('bird')
+    const all = [...ids(results.matches), ...ids(results.related)]
+    expect(all).not.toContain('origami-butterfly')
+    expect(all).not.toContain('jumping-frog')
+    expect(results.open).toBe(false)
+  })
+
+  it('"a bird" shows every bird that fits, and nothing else as a result', () => {
+    const results = findMatches(parseBriefHeuristic('a bird'), SEED_LIBRARY)
+    expect(results.matches.length).toBeGreaterThanOrEqual(3)
+    for (const option of results.matches) expect(option.model.objectTags).toContain('bird')
+  })
+
+  it('a thing nothing matches gives no results, only a couple of near misses', () => {
+    const results = findMatches(parseBriefHeuristic('a dragon'), SEED_LIBRARY)
+    expect(results.matches).toEqual([])
+    expect(results.related.length).toBeGreaterThan(0)
+    expect(results.related.length).toBeLessThanOrEqual(2)
+  })
+
+  it('a request that names only limits keeps the plain ranking', () => {
+    const brief = parseBriefHeuristic('something with no scissors')
+    const results = findMatches(brief, SEED_LIBRARY, { limit: 6 })
+    expect(results.open).toBe(true)
+    expect(ids(results.matches)).toEqual(ids(findOptions(brief, SEED_LIBRARY, { limit: 6 })))
   })
 })

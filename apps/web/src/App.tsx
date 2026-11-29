@@ -17,8 +17,6 @@ export function App() {
   const [route, setRoute] = useState<Route>(currentRoute)
   const [progress, setProgress] = useState<Progress>(loadProgress)
   const [aiReady, setAiReady] = useState(false)
-  const started = useRef<Record<string, number>>({})
-  const [minutes, setMinutes] = useState<number | undefined>()
   const lastSearch = useRef<string | null>(null)
 
   useEffect(() => {
@@ -38,21 +36,17 @@ export function App() {
     }
   }, [])
 
-  // Remember where the learner is, per course, and how long a fold took.
+  // Remember where the learner is, per course.
   useEffect(() => {
     if (route.screen === 'fold') {
       const course = courseById(route.course)
       if (!course) return
-      started.current[course.id] ??= Date.now()
       setProgress((p) => {
         const next = { ...p, [course.id]: { step: Math.min(route.step, course.end), at: Date.now() } }
         saveProgress(next)
         return next
       })
     } else if (route.screen === 'done') {
-      const t = started.current[route.course]
-      setMinutes(t ? Math.max(1, Math.round((Date.now() - t) / 60000)) : undefined)
-      delete started.current[route.course]
       setProgress((p) => {
         const rest = { ...p }
         delete rest[route.course]
@@ -94,7 +88,7 @@ export function App() {
   if (route.screen === 'done') {
     const course = courseById(route.course)
     if (!course) return library
-    return <DoneScreen course={course} minutes={minutes} />
+    return <DoneScreen course={course} />
   }
   return library
 }

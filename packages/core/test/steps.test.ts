@@ -50,10 +50,41 @@ describe('Steps a first-time folder can follow from one screen', () => {
     expect(phaseRuns(dart)).toEqual(['Crease', 'Nose', 'Wings'])
   })
 
-  it('calls the petal fold a petal fold in its title, as the fold engine does', () => {
+  it('names the petal fold in plain words; the move chip carries the term', () => {
     const petals = crane.foldSequence!.steps.filter((s) => s.actions.some((a) => a.kind === 'petal')).map((s) => s.step)
     expect(petals.length).toBe(2)
-    for (const id of petals) expect(crane.steps.find((s) => s.id === id)!.title).toMatch(/^Petal fold/)
+    for (const id of petals) {
+      const step = crane.steps.find((s) => s.id === id)!
+      expect(step.title).not.toMatch(/petal/i)
+      expect(step.operations).toContain('petal-fold')
+    }
+  })
+
+  for (const model of [crane, dart]) {
+    it(`${model.id}: a turn-over is never a Step of its own; it opens the Step that works on the other side`, () => {
+      for (const foldStep of model.foldSequence!.steps) {
+        const turns = foldStep.actions.map((a, i) => (a.kind === 'turn-over' ? i : -1)).filter((i) => i >= 0)
+        if (!turns.length) continue
+        expect(turns, foldStep.step).toEqual([0])
+        expect(foldStep.actions.length, foldStep.step).toBeGreaterThan(1)
+        const step = model.steps.find((s) => s.id === foldStep.step)!
+        expect(step.instruction, step.id).toMatch(/^Turn (the|it)\b/)
+      }
+    })
+  }
+
+  it('the crane groups its mirrored folds the same way on the front and the back', () => {
+    const actions = (id: string) => crane.foldSequence!.steps.find((s) => s.step === id)!.actions.filter((a) => a.kind !== 'turn-over')
+    const title = (id: string) => crane.steps.find((s) => s.id === id)!.title
+    for (const [front, back] of [
+      ['crane-8', 'crane-12'],
+      ['crane-11', 'crane-13'],
+      ['crane-14', 'crane-15'],
+      ['crane-18', 'crane-19'],
+    ] as const) {
+      expect(actions(back).map((a) => a.kind), back).toEqual(actions(front).map((a) => a.kind))
+      expect(title(back).replace('back', 'front'), back).toBe(title(front))
+    }
   })
 
   it('no learner-facing text uses a spaced hyphen as a dash', () => {

@@ -28,9 +28,11 @@ describe('fold sequences on Models', () => {
     expect(foldModel(crane)?.ok).toBe(true)
   })
 
-  it('gives the folded state for each of the crane creasing Steps, 1 to 6', () => {
+  it('gives the folded state for each of the crane creasing Steps (the first five)', () => {
     const states = foldedStates(crane)
-    for (const id of ['crane-1', 'crane-2', 'crane-3', 'crane-4', 'crane-5', 'crane-6']) expect(states.has(id), id).toBe(true)
+    for (const id of ['crane-1', 'crane-2', 'crane-3', 'crane-5', 'crane-6']) expect(states.has(id), id).toBe(true)
+    // Step ids are names: the turn-over that was crane-4 opens crane-5 now.
+    expect(states.has('crane-4')).toBe(false)
     const step4 = foldedStateForStep(crane, 'crane-6')!
     // Still a flat 150 mm square, now with four creases through the centre.
     expect(area(outline(step4))).toBeCloseTo(150 * 150, 6)
@@ -49,8 +51,8 @@ describe('fold sequences on Models', () => {
     expect(checkState(step5)).toEqual([])
   })
 
-  it('folds the kites and the top point on the front flap (Steps 8 to 10), then opens them again', () => {
-    for (const id of ['crane-8', 'crane-9', 'crane-10']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
+  it('folds the kites and the top point on the front flap (crane-8 and crane-10), then opens them again', () => {
+    for (const id of ['crane-8', 'crane-10']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
     const step8 = foldedStateForStep(crane, 'crane-10')!
     expect(area(outline(step8))).toBeCloseTo(75 * 75, 6)
     const flat = step8.edges.filter((e) => e.creases.some((c) => ['k1', 'k2', 't1'].includes(c)))
