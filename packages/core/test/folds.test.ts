@@ -28,9 +28,11 @@ describe('fold sequences on Models', () => {
     expect(foldModel(crane)?.ok).toBe(true)
   })
 
-  it('gives the folded state for each of the crane creasing Steps, 1 to 6', () => {
+  it('gives the folded state for each of the crane creasing Steps (the first five)', () => {
     const states = foldedStates(crane)
-    for (const id of ['crane-1', 'crane-2', 'crane-3', 'crane-4', 'crane-5', 'crane-6']) expect(states.has(id), id).toBe(true)
+    for (const id of ['crane-1', 'crane-2', 'crane-3', 'crane-5', 'crane-6']) expect(states.has(id), id).toBe(true)
+    // Step ids are names: the turn-over that was crane-4 opens crane-5 now.
+    expect(states.has('crane-4')).toBe(false)
     const step4 = foldedStateForStep(crane, 'crane-6')!
     // Still a flat 150 mm square, now with four creases through the centre.
     expect(area(outline(step4))).toBeCloseTo(150 * 150, 6)
@@ -49,8 +51,8 @@ describe('fold sequences on Models', () => {
     expect(checkState(step5)).toEqual([])
   })
 
-  it('folds the kites and the top point on the front flap (Steps 8 to 10), then opens them again', () => {
-    for (const id of ['crane-8', 'crane-9', 'crane-10']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
+  it('folds the kites and the top point on the front flap (crane-8 and crane-10), then opens them again', () => {
+    for (const id of ['crane-8', 'crane-10']) expect(checkState(foldedStateForStep(crane, id)!), id).toEqual([])
     const step8 = foldedStateForStep(crane, 'crane-10')!
     expect(area(outline(step8))).toBeCloseTo(75 * 75, 6)
     const flat = step8.edges.filter((e) => e.creases.some((c) => ['k1', 'k2', 't1'].includes(c)))
@@ -133,7 +135,7 @@ describe('fold sequences on Models', () => {
     }
     const box = boxFor(150)
     // Wingspan (across the wings, z): two wings of 75 × (2 − √2) mm, each turned to the set angle,
-    // so 150 × (2 − √2) × sin 80° = 86.53 mm.
+    // so 150 × (2 − √2) × sin 64° = 78.98 mm.
     expect(box.depthMm).toBeCloseTo(150 * (2 - Math.SQRT2) * Math.sin((CRANE_WING_DEGREES * Math.PI) / 180), 6)
     // Neck tip to tail tip (x): each is a 75 mm flap turned 45° from upright, so 2 × 75 × sin 45° = 106.07 mm.
     // The head is a reverse fold on a level line, so its tip keeps the neck tip's x.
@@ -152,11 +154,11 @@ describe('fold sequences on Models', () => {
       const scaled = finishedSizeFor(crane.finishedSize!, side)
       expect(scaled.widthMm, `${side}`).toBeCloseTo(other.depthMm, 1)
     }
-    expect(finishedSizeLabel(crane)).toBe('About 8.5 cm wide from a 15 cm sheet')
-    expect(finishedSizeLabel(crane, 75)).toBe('About 4.5 cm wide from a 7.5 cm sheet')
+    expect(finishedSizeLabel(crane)).toBe('About 8 cm wide from a 15 cm sheet')
+    expect(finishedSizeLabel(crane, 75)).toBe('About 4 cm wide from a 7.5 cm sheet')
     expect(finishedSizeLabel(getModel('flapping-bird')!)).toBeNull()
     // The sheet is shown to 0.1 cm: a US Letter short side is 21.59 cm.
-    expect(finishedSizeLabel(crane, 215.9)).toBe('About 12.5 cm wide from a 21.6 cm sheet')
+    expect(finishedSizeLabel(crane, 215.9)).toBe('About 11.5 cm wide from a 21.6 cm sheet')
     expect(() => finishedSizeLabel(crane, 0)).toThrow(RangeError)
     expect(() => finishedSizeLabel(crane, -10)).toThrow(RangeError)
   })

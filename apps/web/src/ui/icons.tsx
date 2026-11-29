@@ -135,9 +135,10 @@ export const IconValley = (p: P) => (
 )
 export const IconMountain = (p: P) => (
   <Icon {...p}>
-    <path d="M3 17.5h4.2M9 17.5h.01M11 17.5h4.2M17 17.5h.01M19 17.5h2" />
-    <path d="M6 13.5c2.5-6 9.5-7 12-1.5" />
-    <path d="M18 12l-3.2-.6" />
+    <path d="M3 13h4.2M9 13h.01M11 13h4.2M17 13h.01M19 13h2" />
+    <path d="M6 10.5c2.5-5.5 9.5-6.5 12-1.5" />
+    <path d="M18.4 10.2c.6 2.6.1 5.6-2.4 7.6" strokeDasharray="2 2" />
+    <path d="M15.6 18.6l.6-3.4" />
   </Icon>
 )
 export const IconTurn = (p: P) => (
@@ -160,11 +161,21 @@ export const IconLook = (p: P) => (
   </Icon>
 )
 
+/** Shape by hand: an open hand, so the chip never reads as "done". */
+export const IconHand = (p: P) => (
+  <Icon {...p}>
+    <path d="M8 12.5V6.2a1.4 1.4 0 0 1 2.8 0V11" />
+    <path d="M10.8 10.5V4.9a1.4 1.4 0 0 1 2.8 0v5.6" />
+    <path d="M13.6 10.5V6.1a1.4 1.4 0 0 1 2.8 0v5.4" />
+    <path d="M16.4 11.2V8.6a1.4 1.4 0 0 1 2.8 0v5.1a6.8 6.8 0 0 1-6.8 6.8h-.9a6 6 0 0 1-4.6-2.2l-2.7-3.4a1.45 1.45 0 0 1 2.2-1.9L8 14.6" />
+  </Icon>
+)
+
 export const FOLD_ICON = {
   valley: IconValley,
   mountain: IconMountain,
   turn: IconTurn,
   rotate: IconRotate,
   still: IconLook,
-  done: IconCheck,
+  done: IconHand,
 } as const

@@ -5,6 +5,7 @@ import { type ReactNode, createContext, useContext, useMemo } from 'react'
 import type { Course } from '../lib/content'
 import type { MotionInfo, Player } from '../paper/player'
 import { type StillRequest, stillSVG } from '../paper/still'
+import { useColorScheme } from './hooks'
 import { type PaperArtMode, paperArtSVG } from './paperArt'
 
 export type StillSpec = Omit<StillRequest, 'width' | 'height'>
@@ -44,7 +45,8 @@ export interface Renderers {
 }
 
 function InlineStill({ spec, width, height, className, texHref }: StillProps & { texHref?: string }) {
-  const svg = useMemo(() => stillSVG({ ...spec, width, height }, { texHref }), [spec, width, height, texHref])
+  const scheme = useColorScheme()
+  const svg = useMemo(() => stillSVG({ scheme, ...spec, width, height }, { texHref }), [spec, width, height, texHref, scheme])
   if (!svg) return null
   return <span className={`still ${className ?? ''}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
 }

@@ -114,7 +114,7 @@ describe('the first frame of every move is the last frame of the move before', (
 
   it('the check sees a real difference: a turned-over sheet is not the sheet', () => {
     const crane = getModel('origami-crane')!
-    const turn = stepPlayback(crane, 'crane-4')!.motions[0]!
+    const turn = stepPlayback(crane, 'crane-5')!.motions.find((m) => m.kind === 'turn-over')!
     expect(difference(meshAt(turn, 0), meshAt(turn, 1))).toBeGreaterThan(0.5)
   })
 })

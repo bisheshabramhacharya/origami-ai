@@ -4,7 +4,7 @@ import { type Course, phaseOf, phasesFor, tipFor } from '../lib/content'
 import { href } from '../lib/route'
 import { paperFor } from '../paper/engine'
 import { type MotionInfo, type Player, motionInfo } from '../paper/player'
-import { FOLD_ICON, IconBack, IconClose, IconHelp, IconNext, IconPause, IconPlay, IconReplay, IconCheck } from '../ui/icons'
+import { FOLD_ICON, IconBack, IconCheck, IconChevron, IconClose, IconHelp, IconNext, IconPause, IconPlay, IconReplay } from '../ui/icons'
 import { DiagramArt, Stage, Still, type StillSpec } from '../ui/render'
 import { TopBar } from '../ui/parts'
 import { StuckSheet } from './StuckSheet'
@@ -121,9 +121,14 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
     player.current?.setSpeed(speed)
   }, [speed])
 
-  // On wide screens the list of steps keeps the current one in view.
+  // On wide screens the list of steps keeps the current one in view, in the middle of the list. The list scrolls on
+  // its own, so nothing else on the screen moves.
+  const list = useRef<HTMLOListElement>(null)
   useEffect(() => {
-    document.querySelector('.step-list a[aria-current="step"]')?.scrollIntoView?.({ block: 'nearest' })
+    const box = list.current
+    const now = box?.querySelector<HTMLElement>('a[aria-current="step"]')
+    if (!box || !now || box.clientHeight === 0) return
+    box.scrollTop = Math.max(0, now.offsetTop - (box.clientHeight - now.offsetHeight) / 2)
   }, [si])
 
   // Keys: left and right for steps, space to play or pause, R to play again.
@@ -203,7 +208,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
   const FallbackIcon = fallbackChip ? FOLD_ICON[fallbackChip.symbol] : null
 
   return (
-    <main className="screen fold" data-screen="fold">
+    <main className={`screen fold${paper ? '' : ' diagram'}`} data-screen="fold">
       <TopBar
         left={
           <a className="icon-btn" href={href.library()} aria-label="Close and go to the library">
@@ -263,7 +268,7 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
                   </em>
                 ) : null}
               </div>
-              {si < model.steps.length - 1 ? <GoalPicture spec={goalSpec} /> : null}
+              {si < model.steps.length - 1 || !paper.step(si).still ? <GoalPicture spec={goalSpec} /> : null}
             </>
           ) : (
             <>
@@ -282,17 +287,15 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
 
         <div className="panel">
           <div className="card">
-            <h1 tabIndex={-1}>{s.title}</h1>
-            <p className="instr">{s.instruction}</p>
-            {tip ? (
-              <p className="tip">
-                <b>Tip.</b> {tip}
-              </p>
-            ) : null}
+            <div className="text">
+              <h1 tabIndex={-1}>{s.title}</h1>
+              <p className="instr">{s.instruction}</p>
+              {tip ? <Tip text={tip} /> : null}
+            </div>
 
             {paper && !motion?.symbol.match(/^(still|done)$/) ? (
               <div className="player">
-                <button type="button" className="icon-btn solid" aria-label={toggleLabel} onClick={() => player.current?.toggle()}>
+                <button type="button" className="icon-btn play" aria-label={toggleLabel} onClick={() => player.current?.toggle()}>
                   {playing ? <IconPause /> : <IconPlay />}
                 </button>
                 <div
@@ -363,12 +366,40 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
             </div>
           </div>
 
-          <ol className="step-list" aria-label="All steps">
-            {phases.map((p) => (
+          <ol className="step-list" aria-label="All steps" ref={list}>
+            {phases.map((p) =>
+              p.to < si ? (
+                // A finished phase folds away to one line, so the steps still to come stay in view.
+                <li key={p.name} className="grp finished">
+                  <a href={href.fold(course.id, p.from)} aria-label={`${p.name}: done. Go back to step ${p.from + 1}`}>
+                    <span className="num">
+                      <IconCheck size={18} />
+                    </span>
+                    <span>{p.name}</span>
+                    <span className="count">
+                      {p.to - p.from + 1} {p.to === p.from ? 'step' : 'steps'}
+                    </span>
+                  </a>
+                </li>
+              ) : (
               <li key={p.name} className="grp">
                 <span className="phase-name">{p.name}</span>
                 <ol>
-                  {Array.from({ length: p.to - p.from + 1 }, (_, k) => p.from + k).map((i) => (
+                  {/* Two or more finished steps before the last one fold away to one line, so the current step stays in view. */}
+                  {si - 1 - p.from >= 2 ? (
+                    <li>
+                      <a href={href.fold(course.id, p.from)} className="done earlier" aria-label={`${si - 1 - p.from} earlier steps in ${p.name}, done. Go back to step ${p.from + 1}`}>
+                        <span className="num">
+                          <IconCheck size={18} />
+                        </span>
+                        <span>Earlier steps</span>
+                        <span className="count">{si - 1 - p.from}</span>
+                      </a>
+                    </li>
+                  ) : null}
+                  {Array.from({ length: p.to - p.from + 1 }, (_, k) => p.from + k)
+                    .filter((i) => !(si - 1 - p.from >= 2 && i < si - 1))
+                    .map((i) => (
                     <li key={i}>
                       <a href={href.fold(course.id, i)} className={i < si ? 'done' : i === si ? 'now' : ''} aria-current={i === si ? 'step' : undefined}>
                         <span className="num">{i < si ? <IconCheck size={18} /> : String(i + 1).padStart(2, '0')}</span>
@@ -378,13 +409,27 @@ export function FoldScreen({ course, step, navigate, moment }: FoldProps) {
                   ))}
                 </ol>
               </li>
-            ))}
+              ),
+            )}
           </ol>
         </div>
       </div>
 
       {help ? <StuckSheet model={model} step={s} onClose={() => setHelp(false)} /> : null}
     </main>
+  )
+}
+
+/** The step's tip: one line, "Tip" and its start, that opens to the whole tip. Nothing is ever hidden for lack of room. */
+function Tip({ text }: { text: string }) {
+  return (
+    <details className="tip">
+      <summary>
+        <b>Tip</b>
+        <span className="tip-text">{text}</span>
+        <IconChevron size={16} />
+      </summary>
+    </details>
   )
 }
 

@@ -8,7 +8,7 @@ import { frameShot, shotFor, shotForScene } from './camera'
 import { goalOf } from './goal'
 import { makeView } from './math'
 import type { Scene } from './model'
-import { MOSS } from './theme'
+import { type ColorScheme, paperTheme } from './theme'
 
 export interface Inset {
   top: number
@@ -38,6 +38,8 @@ export interface StillRequest {
   /** The goal of a Step: the paper at its end, the paper that changed in it lit and framed. */
   goal?: boolean
   inset?: Inset
+  /** The appearance the picture sits in: the mat is light or dark. The paper's colours follow the Model. */
+  scheme?: ColorScheme
 }
 
 /** True when the paper lies flat at the end of a Step. */
@@ -55,7 +57,8 @@ export function stepIsFlat(paper: ModelPaper, si: number): boolean {
 }
 
 /** One moment of the paper, posed and framed for a given picture size. */
-export function stillOps(req: StillRequest, theme: PaperTheme = MOSS) {
+export function stillOps(req: StillRequest, themeIn?: PaperTheme) {
+  const theme = themeIn ?? paperTheme(req.model.paper.weight, req.scheme)
   const paper = paperFor(req.model)
   if (!paper) return null
   const si = Math.max(0, Math.min(paper.count, req.step))
@@ -74,7 +77,7 @@ export function stillOps(req: StillRequest, theme: PaperTheme = MOSS) {
   const view = makeView(frameShot(shot, paper.centre, { x: ins.left, y: ins.top, w: req.width - ins.left - ins.right, h: req.height - ins.top - ins.bottom }))
   const lastStep = si >= paper.count - 1
   const ops = drawList(sc, view, theme, { mat: req.mat !== false, shadow: !req.goal, lineAlpha: lastStep ? 0 : 1, ...(req.fx ?? {}) })
-  return { ops, view, scene: sc }
+  return { ops, view, scene: sc, theme }
 }
 
 let counter = 0
@@ -84,7 +87,7 @@ export function stillSVG(req: StillRequest, o: { texHref?: string; id?: string; 
   const r = stillOps(req, o.theme)
   if (!r) return null
   const id = o.id ?? `s${(counter++).toString(36)}`
-  return toSVG(r.ops, req.width, req.height, o.theme ?? MOSS, {
+  return toSVG(r.ops, req.width, req.height, r.theme, {
     texHref: o.texHref,
     scale: r.view.scale,
     id,

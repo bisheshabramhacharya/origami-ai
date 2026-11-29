@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { paperFor } from '../paper/engine'
 import { Player } from '../paper/player'
-import { MOSS } from '../paper/theme'
-import { useReducedMotion } from './hooks'
+import { paperTheme } from '../paper/theme'
+import { useColorScheme, useReducedMotion } from './hooks'
 import type { StageProps } from './render'
 
 let fibre: Promise<HTMLImageElement | null> | null = null
@@ -24,7 +24,11 @@ export function CanvasStage({ course, step, finished, playerRef, events, inset, 
   const latest = useRef({ events, inset })
   latest.current = { events, inset }
   const reduced = useReducedMotion()
+  const scheme = useColorScheme()
   const paper = paperFor(course.model)
+  const theme = paperTheme(course.model.paper.weight, scheme)
+  const themeRef = useRef(theme)
+  themeRef.current = theme
 
   useEffect(() => {
     const el = canvas.current
@@ -32,7 +36,7 @@ export function CanvasStage({ course, step, finished, playerRef, events, inset, 
     const p = new Player(
       paper,
       el,
-      MOSS,
+      themeRef.current,
       {
         onMotion: (m) => latest.current.events?.onMotion?.(m),
         onPlay: (v) => latest.current.events?.onPlay?.(v),
@@ -65,6 +69,10 @@ export function CanvasStage({ course, step, finished, playerRef, events, inset, 
     // A new player only for a new model or a change in motion settings; steps move the same player.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paper, finished, reduced])
+
+  useEffect(() => {
+    player.current?.setTheme(paperTheme(course.model.paper.weight, scheme))
+  }, [course.model, scheme])
 
   useEffect(() => {
     const p = player.current

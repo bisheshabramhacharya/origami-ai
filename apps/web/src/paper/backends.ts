@@ -1,5 +1,5 @@
 // Two back ends for one draw list: Canvas 2D (the live stage) and SVG (stills and picture checks).
-import { DASH, type Op, type PaperTheme, arrowPath } from './draw'
+import { BEHIND_DASH, DASH, type Op, type PaperTheme, arrowPath } from './draw'
 import { type V2, shade } from './math'
 
 export interface CanvasOptions {
@@ -44,8 +44,8 @@ export function drawCanvas(ctx: CanvasRenderingContext2D, ops: Op[], theme: Pape
         ctx.beginPath()
         ctx.moveTo(l.a[0], l.a[1])
         ctx.lineTo(l.b[0], l.b[1])
-        ctx.strokeStyle = `rgba(${op.line},${l.strong ? 0.4 : 0.16})`
-        ctx.lineWidth = (l.strong ? 1.3 : 0.8) * dpr
+        ctx.strokeStyle = `rgba(${op.line},${l.strong ? op.grid[1] : op.grid[0]})`
+        ctx.lineWidth = (l.strong ? 1 : 0.8) * dpr
         ctx.stroke()
       }
       ctx.restore()
@@ -76,19 +76,21 @@ export function drawCanvas(ctx: CanvasRenderingContext2D, ops: Op[], theme: Pape
         ctx.restore()
       }
       poly(op.pts)
+      let paint: string | CanvasGradient = op.fill
       if (op.grad) {
         const g = ctx.createLinearGradient(op.grad.x0, op.grad.y0, op.grad.x1, op.grad.y1)
         g.addColorStop(0, op.grad.c0)
         g.addColorStop(1, op.grad.c1)
-        ctx.fillStyle = g
-      } else ctx.fillStyle = op.fill
+        paint = g
+      }
+      ctx.fillStyle = paint
       ctx.fill()
       // A bent strip: close the hairline gap to its neighbour under the texture, so no seam shows.
-      const seam = op.stroke === op.fill
+      const seam = op.seam === true
       ctx.lineJoin = 'round'
-      ctx.lineWidth = 0.75 * dpr
+      ctx.lineWidth = 0.9 * dpr
       if (seam) {
-        ctx.strokeStyle = op.stroke
+        ctx.strokeStyle = paint
         ctx.stroke()
       }
       if (op.tex && o.pattern) {
@@ -152,15 +154,33 @@ export function drawCanvas(ctx: CanvasRenderingContext2D, ops: Op[], theme: Pape
       ctx.globalAlpha = op.alpha
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
-      ctx.beginPath()
-      ctx.moveTo(A.pts[0]![0], A.pts[0]![1])
-      for (const q of A.pts) ctx.lineTo(q[0], q[1])
+      // In front of the paper: solid. Behind it (a mountain arrow after the edge): dashed.
+      const cut = A.behind ?? A.pts.length - 1
+      const run = (from: number, to: number) => {
+        ctx.beginPath()
+        ctx.moveTo(A.pts[from]![0], A.pts[from]![1])
+        for (let i = from + 1; i <= to; i++) ctx.lineTo(A.pts[i]![0], A.pts[i]![1])
+      }
+      run(0, cut)
       ctx.strokeStyle = theme.halo
       ctx.lineWidth = 7 * dpr
       ctx.stroke()
       ctx.strokeStyle = theme.ink
       ctx.lineWidth = 2.4 * dpr
       ctx.stroke()
+      if (A.behind !== null) {
+        run(cut, A.pts.length - 1)
+        ctx.globalAlpha = op.alpha * 0.7
+        ctx.strokeStyle = theme.halo
+        ctx.lineWidth = 6 * dpr
+        ctx.stroke()
+        ctx.globalAlpha = op.alpha
+        ctx.setLineDash(BEHIND_DASH.map((x) => x * dpr))
+        ctx.strokeStyle = theme.ink
+        ctx.lineWidth = 2.2 * dpr
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
       poly(A.head)
       ctx.strokeStyle = theme.halo
       ctx.lineWidth = 4.5 * dpr
@@ -214,7 +234,7 @@ export function toSVG(ops: Op[], w: number, h: number, theme: PaperTheme, o: Svg
       for (const s of op.sides) body += `<polygon points="${pts(s)}" fill="${shade(op.color, 0.72)}"/>`
       body += `<clipPath id="${id}mc"><polygon points="${pts(op.top)}"/></clipPath><polygon points="${pts(op.top)}" fill="${op.color}"/><g clip-path="url(#${id}mc)">`
       for (const l of op.lines)
-        body += `<line x1="${f(l.a[0])}" y1="${f(l.a[1])}" x2="${f(l.b[0])}" y2="${f(l.b[1])}" stroke="rgb(${op.line})" stroke-opacity="${l.strong ? 0.4 : 0.16}" stroke-width="${l.strong ? 1.3 : 0.8}"/>`
+        body += `<line x1="${f(l.a[0])}" y1="${f(l.a[1])}" x2="${f(l.b[0])}" y2="${f(l.b[1])}" stroke="rgb(${op.line})" stroke-opacity="${l.strong ? op.grid[1] : op.grid[0]}" stroke-width="${l.strong ? 1 : 0.8}"/>`
       body += '</g></g>'
     } else if (op.op === 'shadow') {
       const blur = Math.max(1, op.blur / 2)
@@ -226,8 +246,9 @@ export function toSVG(ops: Op[], w: number, h: number, theme: PaperTheme, o: Svg
       const g = op.grad
       if (g) defs += `<linearGradient id="${id}g${n}" gradientUnits="userSpaceOnUse" x1="${f(g.x0)}" y1="${f(g.y0)}" x2="${f(g.x1)}" y2="${f(g.y1)}"><stop offset="0" stop-color="${g.c0}"/><stop offset="1" stop-color="${g.c1}"/></linearGradient>`
       if (op.under) body += `<polygon points="${pts(op.pts)}" fill="#140e06" fill-opacity="${op.under.alpha}" transform="translate(${f(op.under.dx)} ${f(op.under.dy)})"/>`
-      const seam = op.stroke === op.fill
-      body += `<polygon points="${pts(op.pts)}" fill="${g ? `url(#${id}g${n})` : op.fill}"${seam ? ` stroke="${op.fill}" stroke-width=".75" stroke-linejoin="round"` : ''}/>`
+      const seam = op.seam === true
+      const paint = g ? `url(#${id}g${n})` : op.fill
+      body += `<polygon points="${pts(op.pts)}" fill="${paint}"${seam ? ` stroke="${paint}" stroke-width=".9" stroke-linejoin="round"` : ''}/>`
       if (op.tex && o.texHref) {
         const t = op.tex
         const k = (o.tileMM || 60) / tilePx
@@ -245,9 +266,14 @@ export function toSVG(ops: Op[], w: number, h: number, theme: PaperTheme, o: Svg
       body += `<g opacity="${op.alpha.toFixed(3)}" fill="none" stroke-linecap="round" stroke-dasharray="1.2 4"><path d="${d}" stroke="${theme.halo}" stroke-width="3"/><path d="${d}" stroke="${theme.ink}" stroke-width="1.6"/></g>`
     } else if (op.op === 'arrow') {
       const A = arrowPath(op, o.scale || 2)
-      const d = 'M' + A.pts.map((q) => f(q[0]) + ' ' + f(q[1])).join('L')
+      const cut = A.behind ?? A.pts.length - 1
+      const d = 'M' + A.pts.slice(0, cut + 1).map((q) => f(q[0]) + ' ' + f(q[1])).join('L')
       const headFill = op.kind === 'mountain' ? theme.halo : theme.ink
       body += `<g opacity="${op.alpha.toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" fill="none" stroke="${theme.halo}" stroke-width="7"/><path d="${d}" fill="none" stroke="${theme.ink}" stroke-width="2.4"/>`
+      if (A.behind !== null) {
+        const e = 'M' + A.pts.slice(cut).map((q) => f(q[0]) + ' ' + f(q[1])).join('L')
+        body += `<path d="${e}" fill="none" stroke="${theme.halo}" stroke-opacity=".7" stroke-width="6"/><path d="${e}" fill="none" stroke="${theme.ink}" stroke-width="2.2" stroke-dasharray="${BEHIND_DASH.join(' ')}"/>`
+      }
       body += `<polygon points="${pts(A.head)}" fill="${headFill}" stroke="${theme.halo}" stroke-width="4.5"/><polygon points="${pts(A.head)}" fill="${headFill}" stroke="${theme.ink}" stroke-width="1.8"/>`
       body += `<circle cx="${f(A.start[0])}" cy="${f(A.start[1])}" r="3.4" fill="${theme.halo}"/><circle cx="${f(A.start[0])}" cy="${f(A.start[1])}" r="2.2" fill="${theme.ink}"/></g>`
     }

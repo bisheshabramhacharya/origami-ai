@@ -1,15 +1,18 @@
 import type { FoldSequenceInput } from '@origami/fold'
 
 /**
- * The crane's exact folds, one group per Step (one move a learner can make from one screen), in the fold language. 150 mm kami, coloured side
+ * The crane's exact folds, one group per Step (what a learner does from one screen), in the fold language. 150 mm kami, coloured side
  * up. Corners: A top left, B top right, C bottom right, D bottom left (on the flat sheet).
+ *
+ * Mirrored work is grouped the same way on both sides: a Step that works on the back starts with its turn-over, and the matching
+ * front Step holds the same folds. Step ids are names, not positions, so crane-4 and crane-9 are gone (merged into crane-5 and crane-8).
  */
 const meet = (a: string, b: string) => ({ intersect: [{ crease: a }, { crease: b }] as [{ crease: string }, { crease: string }] })
 /** The centre line of the bird base, from its two points to its bottom. */
 const centreLine = { through: ['A', 'B'] as [string, string] }
 
-/** The fold angle of each wing hinge on the finished crane: 180 is folded flat, 90 stands straight out; 80 lifts the tips a little. */
-export const CRANE_WING_DEGREES = 80
+/** The fold angle of each wing hinge on the finished crane: 180 is folded flat, 90 stands straight out; 64 lifts the wings into a shallow V. */
+export const CRANE_WING_DEGREES = 64
 
 export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
   paper: { widthMm: 150, heightMm: 150 },
@@ -30,10 +33,10 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
         { kind: 'unfold', creases: ['d2'] },
       ],
     },
-    { step: 'crane-4', actions: [{ kind: 'turn-over' }] },
     {
       step: 'crane-5',
       actions: [
+        { kind: 'turn-over', note: 'White side up for the book folds.' },
         { kind: 'valley', name: 'b1', line: { bring: 'A', to: 'D' }, note: 'In half, top edge to bottom edge.' },
         { kind: 'unfold', creases: ['b1'] },
       ],
@@ -72,11 +75,8 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
           layers: 'top',
           note: 'The front flap is the quarter of the sheet around corner C. Its lower right edge (C to BC) goes to the centre line.',
         },
+        { kind: 'valley', name: 'k2', line: { bringEdge: ['C', 'CD'], to: { crease: 'd1' } }, layers: 'top' },
       ],
-    },
-    {
-      step: 'crane-9',
-      actions: [{ kind: 'valley', name: 'k2', line: { bringEdge: ['C', 'CD'], to: { crease: 'd1' } }, layers: 'top' }],
     },
     {
       step: 'crane-10',
@@ -127,7 +127,7 @@ export const CRANE_FOLD_SEQUENCE: FoldSequenceInput = {
         {
           kind: 'petal',
           keep: 'C',
-          note: 'The top fold t1 already went through the back layers in Step 10, so its crease is there.',
+          note: 'The top fold t1 already went through the back layers in crane-10, so its crease is there.',
           set: [
             { crease: 't1', assignment: 'V', from: { intersect: [{ crease: 'k3' }, { crease: 'b2' }] }, to: { intersect: [{ crease: 'k4' }, { crease: 'b1' }] } },
             { crease: 'k3', assignment: 'M' },

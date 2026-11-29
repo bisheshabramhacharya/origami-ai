@@ -76,6 +76,8 @@ export interface SceneFace {
   layer?: number
   /** One strip of paper the engine bent: drawn without its own outline, so the strips read as one sheet. */
   strip?: boolean
+  /** For a strip: the face it was cut from (strips of one face share a number), else -1. */
+  piece?: number
 }
 
 export interface SceneLine {
@@ -204,7 +206,9 @@ export function createPaper(source: PaperSource): Paper {
         a = vec.mul(a, 1 / w)
         b = vec.mul(b, 1 / w)
         const L = vec.len(vec.sub(b, a))
-        if (L > 12) arrow = { a: vec.add(a, [0, 0, 2]), m: vec.add(vec.mul(vec.add(a, b), 0.5), [0, 0, L * 0.5]), b: vec.add(b, [0, 0, 2]), len: L }
+        // A valley arrow arcs over the paper; a mountain arrow goes round the edge and behind it.
+        const over = foldType === 'mountain' ? -1 : 1
+        if (L > 12) arrow = { a: vec.add(a, [0, 0, 2]), m: vec.add(vec.mul(vec.add(a, b), 0.5), [0, 0, over * L * 0.5]), b: vec.add(b, [0, 0, 2]), len: L }
       }
     }
     let maxD = 0
@@ -248,6 +252,9 @@ export function createPaper(source: PaperSource): Paper {
     const NA = fr[i0]!.N
     const NB = fr[i1]!.N
     const LA = fr[w < 0.5 ? i0 : i1]!.L
+    // A face the engine cut into strips (it bends on the way) is drawn as one sheet.
+    const pieces = new Map<number, number>()
+    if (bent) for (const p of bent.parent) pieces.set(p, (pieces.get(p) ?? 0) + 1)
     const faces: SceneFace[] = shape.map((n, fi) => {
       const p: V3[] = []
       const uv: V2[] = []
@@ -274,7 +281,7 @@ export function createPaper(source: PaperSource): Paper {
       if (vec.dot(nn, en) < 0) nn = vec.mul(nn, -1)
       const parent = bent ? bent.parent[fi]! : fi
       const mv = parent >= 0 && r.moving[parent]! && !r.all
-      return { p, uv, n: nn, moving: mv, glow: mv ? o.glow || 0 : 0, dim: r.all || mv ? 0 : o.dim || 0, layer: LA?.[fi], strip: bent !== null && mv }
+      return { p, uv, n: nn, moving: mv, glow: mv ? o.glow || 0 : 0, dim: r.all || mv ? 0 : o.dim || 0, layer: LA?.[fi], strip: bent !== null && (pieces.get(bent.parent[fi]!) ?? 0) > 1, piece: bent ? bent.parent[fi]! : -1 }
     })
     const E = fr[Math.max(0, Math.min(F, Math.round(fp)))]!.E
     const lines: SceneLine[] = []

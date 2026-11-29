@@ -24,8 +24,8 @@ const shapeError = (state: FoldState, flat: FoldState) => {
 }
 
 describe('Step playback for the 3D player', () => {
-  it('gives each of the crane creasing Steps (2 to 6) the state before, a motion per action, and the state after', () => {
-    for (const id of ['crane-2', 'crane-3', 'crane-4', 'crane-5', 'crane-6']) {
+  it('gives each of the crane creasing Steps the state before, a motion per action, and the state after', () => {
+    for (const id of ['crane-2', 'crane-3', 'crane-5', 'crane-6']) {
       const playback = stepPlayback(crane, id)!
       const step = crane.foldSequence!.steps.find((s) => s.step === id)!
       expect(playback.motions.map((m) => m.kind), id).toEqual(step.actions.map((a) => a.kind))
@@ -40,7 +40,7 @@ describe('Step playback for the 3D player', () => {
   })
 
   it('moves simple folds, unfolds and turning over exactly: no face changes shape on the way', () => {
-    for (const id of ['crane-2', 'crane-3', 'crane-4', 'crane-5', 'crane-6']) {
+    for (const id of ['crane-2', 'crane-3', 'crane-5', 'crane-6']) {
       for (const motion of stepPlayback(crane, id)!.motions) {
         expect(motion.exact, `${id} ${motion.kind}`).toBe(true)
         for (const t of [0.1, 0.33, 0.5, 0.9]) {

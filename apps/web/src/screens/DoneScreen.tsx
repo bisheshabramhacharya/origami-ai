@@ -4,9 +4,15 @@ import { IconClose } from '../ui/icons'
 import { CourseArt, TopBar } from '../ui/parts'
 import { Stage } from '../ui/render'
 
-export function DoneScreen({ course, minutes }: { course: Course; minutes?: number }) {
+/** Keeps the last two words of a headline together, so it never ends on one word alone ("done."). */
+function keepLastTwo(text: string): string {
+  const i = text.lastIndexOf(' ')
+  return i > 0 ? `${text.slice(0, i)}\u00a0${text.slice(i + 1)}` : text
+}
+
+export function DoneScreen({ course }: { course: Course }) {
   const next = course.next ? courseById(course.next) : undefined
-  const title = course.kind === 'practice' ? `You can fold the ${course.noun}.` : `Your ${course.noun} is done.`
+  const title = keepLastTwo(course.kind === 'practice' ? `You can fold the ${course.noun}.` : `Your ${course.noun} is done.`)
   return (
     <main className="screen done" data-screen="done">
       <TopBar
@@ -23,7 +29,7 @@ export function DoneScreen({ course, minutes }: { course: Course; minutes?: numb
         </div>
         <div className="done-body">
           <span className="eyebrow">
-            {course.end + 1} steps{minutes ? ` · ${minutes} min` : ''}
+            {course.end + 1} steps · {course.minutes} min
           </span>
           <h1 tabIndex={-1} className="serif">
             {title}
