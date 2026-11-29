@@ -310,7 +310,7 @@ const origamiCrane: ModelInput = {
       ordinal: 18,
       phase: 'Shape',
       title: 'Open the wings',
-      instruction: 'Turn it back over. Lift both wings so they stand straight out from the body.',
+      instruction: 'Turn it back over. Lift both wings so they open into a shallow V.',
       operations: ['turn-over', 'open'],
       diagram: diagram('Wings out to the sides', poly(50, 26, 78, 50, 50, 74, 22, 50), line(22, 50, 8, 50), line(78, 50, 92, 50), arrow(30, 44, 14, 44), arrow(70, 44, 86, 44)),
       checkpoints: ['Both wings stand out level'],

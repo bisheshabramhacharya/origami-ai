@@ -42,7 +42,7 @@
   --shadow-button: 0 1px 2px rgba(30, 29, 26, 0.16), 0 4px 12px rgba(30, 29, 26, 0.12);
   --shadow-float: 0 0 0 0.5px rgba(30, 29, 26, 0.16), 0 4px 14px rgba(30, 29, 26, 0.12);
   --disabled: rgba(30, 29, 26, 0.12);
-  /* The cutting mat, the same in light and dark, so pictures of paper always match the moving paper. */
+  /* The cutting mat; dark mode uses the same charcoal as the moving stage. */
   --paper-mat: #A39D8F;
   color-scheme: light;
 }
@@ -70,6 +70,7 @@
     --accent-text: #D9B66C;
     --stage-top: #2E2A25;
     --stage-bottom: #24211D;
+    --paper-mat: #34302B;
     --card: #2A2621;
     --card-clear: rgba(42, 38, 33, 0);
     --card-line: rgba(236, 230, 218, 0.08);

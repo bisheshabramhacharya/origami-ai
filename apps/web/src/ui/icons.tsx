@@ -135,9 +135,10 @@ export const IconValley = (p: P) => (
 )
 export const IconMountain = (p: P) => (
   <Icon {...p}>
-    <path d="M3 17.5h4.2M9 17.5h.01M11 17.5h4.2M17 17.5h.01M19 17.5h2" />
-    <path d="M6 13.5c2.5-6 9.5-7 12-1.5" />
-    <path d="M18 12l-3.2-.6" />
+    <path d="M3 13h4.2M9 13h.01M11 13h4.2M17 13h.01M19 13h2" />
+    <path d="M6 10.5c2.5-5.5 9.5-6.5 12-1.5" />
+    <path d="M18.4 10.2c.6 2.6.1 5.6-2.4 7.6" strokeDasharray="2 2" />
+    <path d="M15.6 18.6l.6-3.4" />
   </Icon>
 )
 export const IconTurn = (p: P) => (
