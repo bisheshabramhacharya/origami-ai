@@ -257,6 +257,8 @@ const origamiCrane: ModelInput = {
   foldSequence: CRANE_FOLD_SEQUENCE,
   // From the fold engine's finished state (see folds.test.ts): wingspan 150 × (2 − √2), neck tip to tail tip 150 / 2.
   finishedSize: { fromSheetMm: 150, widthMm: 87.87, lengthMm: 75, heightMm: 68.75 },
+  // In the finished state the body stands in the view's plane, neck and tail up (+y), the head (D) to the left.
+  display: { finished: { up: [0, 1, 0], forward: [-1, 0, 0] } },
 }
 
 const flappingBird: ModelInput = {

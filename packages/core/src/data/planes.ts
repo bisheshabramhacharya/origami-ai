@@ -125,6 +125,8 @@ const paperPlaneDart: ModelInput = {
   // From the engine's finished state (see test/plane.test.ts, where the wingspan and length are also worked by hand).
   // Measured with the folded body edge (the keel) straight along the length; see plane.test.ts.
   finishedSize: { fromSheetMm: 279.4, widthMm: 110.06, lengthMm: 289.42, heightMm: 57.57 },
+  // In the finished state the nose (AB) points up the view (+y) and the keel fold is on the right, so up is -x.
+  display: { finished: { up: [-1, 0, 0], forward: [0, 1, 0] } },
   // Nobody has folded this Model end to end against these Steps yet, so it is not retrievable (ADR-0001).
   // A person folds it (ticket 14) and then sets it to validated.
   validation: {

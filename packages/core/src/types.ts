@@ -229,6 +229,28 @@ export const FinishedSizeSchema = z
   .strict()
 export type FinishedSize = z.infer<typeof FinishedSizeSchema>
 
+const DirectionSchema = z.tuple([z.number(), z.number(), z.number()])
+const lengthOf = (v: number[]) => Math.hypot(v[0]!, v[1]!, v[2]!)
+
+/** How to show a finished Model, as directions in the viewer frame of its last folded state. */
+export const DisplayDataSchema = z
+  .object({
+    finished: z
+      .object({
+        /** Up as a person would hold the finished model. */
+        up: DirectionSchema,
+        /** The way it faces: the head of a bird, the nose of a plane. */
+        forward: DirectionSchema,
+      })
+      .strict()
+      .refine(({ up, forward }) => {
+        const cross = [up[1] * forward[2] - up[2] * forward[1], up[2] * forward[0] - up[0] * forward[2], up[0] * forward[1] - up[1] * forward[0]]
+        return lengthOf(up) > 0 && lengthOf(forward) > 0 && lengthOf(cross) > 1e-6 * lengthOf(up) * lengthOf(forward)
+      }, 'Up and forward must be two directions that are not parallel.'),
+  })
+  .strict()
+export type DisplayData = z.infer<typeof DisplayDataSchema>
+
 export const ModelSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -251,6 +273,8 @@ export const ModelSchema = z.object({
   foldSequence: FoldSequenceSchema.optional(),
   /** The size of the finished model from a stated sheet. It scales linearly with the sheet. */
   finishedSize: FinishedSizeSchema.optional(),
+  /** How the app shows the Model (display only). */
+  display: DisplayDataSchema.optional(),
 })
 export type Model = z.infer<typeof ModelSchema>
 export type ModelInput = z.input<typeof ModelSchema>
