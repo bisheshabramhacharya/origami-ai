@@ -88,7 +88,7 @@ export function stepPlayback(model: Model, stepId: string): StepPlayback | null 
     step.actionStates.forEach((state, i) => {
       const action = actions[i]
       const turnDegrees = action?.kind === 'rotate' ? action.degrees : undefined
-      motions.push(actionMotion(from, state, step.kinds[i]!, { turnDegrees }))
+      motions.push(actionMotion(from, state, step.kinds[i]!, { turnDegrees, action }))
       from = state
     })
     const boxes = [before, step.state, ...motions.flatMap((m) => MOTION_SAMPLES.map((t) => m.stateAt(t)))].map(

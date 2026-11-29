@@ -1,12 +1,51 @@
 import { type Affine3, affineFromFaceMap, apply3, compose3, rotation3 } from './affine'
 import { type Vec3, centroid, dist3, lerp3, pointOnSegment, signedArea, sub3, v3 } from './geometry'
 import { geometryFromAngles } from './geometry-solve'
-import type { FoldKind } from './language'
+import type { FoldAction, FoldKind } from './language'
 import { type FoldState, cloneState, faceMap, flatPolygon, foldedPositionOf } from './state'
+
+/** The kind of fold a motion shows, for drawing it: which way the paper turns, or the whole model moving. */
+export type FoldType = 'valley' | 'mountain' | 'turn' | 'rotate'
+
+/**
+ * The fold type of an action, from its authoring data:
+ * - valley and mountain folds: their own kind (as the viewer sees it);
+ * - collapse, squash, petal: the first crease in `set` that folds (V or M), as authored on the coloured side;
+ * - inside reverse: valley, since the flap's spine is pushed in and reads as a valley from outside;
+ *   outside reverse: mountain, since the spine stays outside;
+ * - turn-over: 'turn'; rotate: 'rotate';
+ * - unfold and open: none, as they turn creases back rather than make them (read `kind`).
+ */
+export function foldTypeOf(action: FoldAction): FoldType | undefined {
+  switch (action.kind) {
+    case 'valley':
+    case 'mountain':
+      return action.kind
+    case 'collapse':
+    case 'squash':
+    case 'petal': {
+      const main = action.set.find((c) => c.assignment === 'V' || c.assignment === 'M')
+      return main ? (main.assignment === 'V' ? 'valley' : 'mountain') : undefined
+    }
+    case 'inside-reverse':
+      return 'valley'
+    case 'outside-reverse':
+      return 'mountain'
+    case 'turn-over':
+      return 'turn'
+    case 'rotate':
+      return 'rotate'
+    case 'unfold':
+    case 'open':
+      return undefined
+  }
+}
 
 /** How the paper moves during one action, from the state before it to the state after it. */
 export interface ActionMotion {
   kind: FoldKind
+  /** The fold type of the action that made the motion (see `foldTypeOf`). Absent when no action was given. */
+  foldType?: FoldType
   /**
    * True when the motion is the real one: every face turns rigidly about its creases, so no face
    * changes shape on the way (simple folds, unfolds, opening, turning over, rotating). False for
@@ -101,6 +140,8 @@ export function actionMotion(
   options: {
     /** For a `rotate` action: its degrees, counter-clockwise as the viewer sees it, so a turn of more than 180° plays the long way. */
     turnDegrees?: number
+    /** The action itself, for its fold type. */
+    action?: FoldAction
   } = {},
 ): ActionMotion {
   const startPositions = after.vertices.map((p, vi) => foldedPositionOf(before, p) ?? after.folded[vi]!)
@@ -138,8 +179,10 @@ export function actionMotion(
     maxDistance(rigidAt(1).result.folded, after.folded) < TOLERANCE &&
     MOTION_SAMPLES.every((t) => rigidAt(t).result.mismatch < TOLERANCE)
 
+  const foldType = options.action ? foldTypeOf(options.action) : undefined
   return {
     kind,
+    ...(foldType ? { foldType } : {}),
     exact,
     stateAt(t) {
       const u = Math.min(1, Math.max(0, t))

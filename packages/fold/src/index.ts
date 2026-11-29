@@ -13,7 +13,7 @@ export {
   foldedPositionOf,
 } from './state'
 export type { Vec2, Vec3 } from './geometry'
-export { type ActionMotion, MOTION_SAMPLES, actionMotion } from './motion'
+export { type ActionMotion, type FoldType, MOTION_SAMPLES, actionMotion, foldTypeOf } from './motion'
 export { applyAction, type ActionResult } from './actions'
 export { checkState, checkNoStretch, checkMaekawa, checkKawasaki, checkLayers } from './checks'
 export {
