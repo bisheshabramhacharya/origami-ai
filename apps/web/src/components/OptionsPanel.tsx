@@ -1,4 +1,4 @@
-import { type BuildBrief, type Model, type RankedOption, difficultyLabel } from '@origami/core'
+import { type BuildBrief, type Model, type RankedOption, SEED_LIBRARY, difficultyLabel, explainNoOptions } from '@origami/core'
 import { OptionCard } from './OptionCard'
 import { PAPER_WEIGHT_LABELS } from '../lib/format'
 
@@ -44,7 +44,7 @@ export function OptionsPanel({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="section-title mb-1">You asked for</div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">{brief.objectLabel}</h1>
+            <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">{brief.objectLabel}</h1>
             <div className="mt-3">
               <ConstraintChips brief={brief} />
             </div>
@@ -69,8 +69,7 @@ export function OptionsPanel({
             )}
             {brief.unparsed.length > 0 && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                We could not handle <strong>{brief.unparsed.join(', ')}</strong> - no paper technique here can
-                do that yet, so we have ignored it rather than pretended.
+                We could not apply these requirements. <strong>{brief.unparsed.join(', ')}</strong>
               </div>
             )}
           </div>
@@ -89,8 +88,7 @@ export function OptionsPanel({
       {options.length === 0 ? (
         <div className="card mt-4 p-6">
           <p className="text-sm text-ink-soft">
-            Every model in the library breaks one of your constraints. Loosen one of them - allow more
-            time, more sheets, or a tool - and try again.
+            {explainNoOptions(brief, SEED_LIBRARY)}
           </p>
           <button type="button" className="btn-ghost mt-4" onClick={onEdit}>
             Adjust my request

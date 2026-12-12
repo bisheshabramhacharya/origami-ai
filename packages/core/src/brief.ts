@@ -1,11 +1,19 @@
 import { BuildBriefSchema, type BuildBrief, type Constraints, type PaperWeight, type Technique } from './types'
-import { normalizeTag } from './retrieval'
+import { OPEN_OBJECT, normalizeTag } from './retrieval'
 
 const STOPWORDS = new Set([
   'a', 'an', 'the', 'some', 'my', 'me', 'i', 'want', 'wanna', 'to', 'make', 'making', 'build', 'building',
   'create', 'creating', 'fold', 'folding', 'out', 'of', 'with', 'from', 'using', 'for', 'that', 'which',
   'please', 'can', 'you', 'help', 'it', 'is', 'are', 'and', 'or', 'only', 'have', 'has', 'just', 'like',
-  'paper', 'please', 'something', 'this', 'that', 'into', 'in', 'on', 'at', 'am', 'beginner', 'beginner',
+  'paper', 'something', 'anything', 'this', 'into', 'in', 'on', 'at', 'am', 'beginner', 'beginners',
+  'how', 'do', 'what', 'show', 'give', 'need', 'teach', 'us', 'project', 'thing', 'nice', 'ideas',
+  'fun', 'cute', 'little', 'small', 'there', 'craft', 'would', 'love', 'try', 'done', 'engineering',
+  'keep', 'busy', 'kid', 'kids', 'child', 'children', 'easy', 'simple',
+  'quick', 'short', 'hard', 'expert', 'intermediate', 'advanced', 'under', 'about', 'less', 'than', 'up',
+  'minutes', 'minute', 'mins', 'min', 'hours', 'hour', 'hrs', 'hr', 'sheet', 'sheets', 'piece', 'pieces',
+  'single', 'no', 'not', 'without', 'but', 'glue', 'tape', 'scissors', 'tools', 'cutting', 'printing',
+  'printer', 'copy', 'plain', 'a4', 'letter', 'cardstock', 'kami', 'origami', 'kirigami', 'folded', 'modular',
+  'papercraft', 'printable', 'cut-and-fold', 'very', 'use', 'first', 'time', 'model', 'instructions',
 ])
 
 const OBJECT_SYNONYMS: Record<string, string[]> = {
@@ -121,8 +129,10 @@ function words(text: string): string[] {
 }
 
 function cleanPhrase(phrase: string): string {
-  const kept = words(phrase).filter((word) => !STOPWORDS.has(word))
-  return kept.slice(0, 3).join(' ').trim()
+  return words(phrase)
+    .filter((word) => !STOPWORDS.has(word) && !Object.hasOwn(NUMBER_WORDS, word) && !/^\d/.test(word))
+    .slice(0, 4)
+    .join(' ')
 }
 
 function isNegated(text: string, matchIndex: number): boolean {
@@ -147,29 +157,20 @@ export function extractObject(rawText: string): string {
     }
   }
 
-  const fallback = words(text).filter((word) => !STOPWORDS.has(word))
-  const candidate = fallback.slice(0, 2).join(' ')
-  return candidate || 'paper object'
+  // Requests often start with the object directly ("a box for a ring").
+  // Drop trailing constraints without dropping a noun after a leading one.
+  const [subject] = text.split(/[.,;!?]|\s+(?:for|with|using|from|that|which|without|in|out of|i can)\b/)
+  return cleanPhrase(subject) || cleanPhrase(text) || OPEN_OBJECT
 }
 
 export function objectTagsFor(label: string): string[] {
   const normalized = normalizeTag(label)
-  const direct = OBJECT_SYNONYMS[normalized]
   const tags = new Set<string>([normalized])
-  if (direct) {
-    for (const tag of direct) tags.add(tag)
-    return [...tags]
-  }
-  for (const [key, synonyms] of Object.entries(OBJECT_SYNONYMS)) {
-    if (normalized.includes(key) || key.includes(normalized)) {
-      for (const tag of synonyms) tags.add(tag)
-      return [...tags]
-    }
-  }
+  // Match complete words only. "car" is not a synonym for "card".
   for (const word of normalized.split(/\s+/)) {
-    if (OBJECT_SYNONYMS[word]) {
-      for (const tag of OBJECT_SYNONYMS[word]) tags.add(tag)
-    }
+    const key = normalizeTag(word)
+    if (!Object.hasOwn(OBJECT_SYNONYMS, key)) continue
+    for (const tag of OBJECT_SYNONYMS[key]) tags.add(tag)
   }
   return [...tags]
 }
