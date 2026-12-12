@@ -26,8 +26,12 @@ const PAPER_CAPABILITY: Record<PaperWeight, PaperWeight[]> = {
 
 const MEDIUM_TOOLS = new Set(['scissors', 'craft-knife'])
 
+/** A constraints-only request has no object to filter on. */
+export const OPEN_OBJECT = 'paper object'
+
 export function normalizeTag(value: string): string {
   const trimmed = value.trim().toLowerCase()
+  if (trimmed.endsWith('xes')) return trimmed.slice(0, -2)
   if (trimmed.endsWith('ies') && trimmed.length > 4) return `${trimmed.slice(0, -3)}y`
   if (trimmed.endsWith('s') && !trimmed.endsWith('ss') && trimmed.length > 3) return trimmed.slice(0, -1)
   return trimmed
@@ -89,33 +93,18 @@ export function evaluateConstraints(model: Model, brief: BuildBrief): ExclusionR
   return { excluded: hard.length > 0, hard, soft }
 }
 
+// Only a requested object can admit a Model. Broader tags like "animal"
+// may describe a crane, but they do not make a frog a crane.
 export function scoreObjectRelevance(model: Model, brief: BuildBrief): number {
-  const modelTags = new Set([
-    ...model.objectTags.map(normalizeTag),
-    ...model.tags.map(normalizeTag),
-  ])
-  const titleLower = model.title.toLowerCase()
-  const summaryLower = model.summary.toLowerCase()
-  const labelTag = normalizeTag(brief.objectLabel)
+  if (brief.objectLabel === OPEN_OBJECT) return 0
+  const label = normalizeTag(brief.objectLabel)
+  const title = normalizeTag(model.title)
+  const objects = model.objectTags.map(normalizeTag)
+  if (title === label || objects.includes(label)) return 1
 
-  let best = 0
-  brief.objectTags.forEach((rawTag, index) => {
-    const tag = normalizeTag(rawTag)
-    let similarity = 0
-    if (modelTags.has(tag)) {
-      similarity = 1
-    } else if ([...modelTags].some((candidate) => candidate.includes(tag) || tag.includes(candidate))) {
-      similarity = 0.55
-    }
-    // The first tag is the object itself; later tags are broader categories, so they
-    // count for progressively less. A frog shares "animal" with a bird but is not a bird.
-    const weight = 1 / (1 + index * 1.2)
-    best = Math.max(best, similarity * weight)
-  })
-
-  if (best < 1 && titleLower.includes(labelTag)) best = Math.max(best, 0.85)
-  if (best < 0.55 && summaryLower.includes(labelTag)) best = Math.max(best, 0.4)
-  return best
+  const words = label.split(/\s+/).map(normalizeTag)
+  if (!objects.some((object) => words.includes(object))) return 0
+  return title.includes(label) ? 1 : 0.8
 }
 
 function scoreDifficulty(model: Model, brief: BuildBrief): number {
@@ -179,9 +168,9 @@ function buildReasons(model: Model, brief: BuildBrief, parts: Record<string, num
   return reasons.slice(0, 4)
 }
 
-function scoreModel(model: Model, brief: BuildBrief): RankedOption {
+function scoreModel(model: Model, brief: BuildBrief, object: number, warnings: string[]): RankedOption {
   const parts = {
-    object: scoreObjectRelevance(model, brief),
+    object,
     difficulty: scoreDifficulty(model, brief),
     time: scoreTime(model, brief),
     material: scoreMaterial(model, brief),
@@ -197,13 +186,12 @@ function scoreModel(model: Model, brief: BuildBrief): RankedOption {
     parts.simplicity * WEIGHTS.simplicity
   const score = Math.round(raw * 1000) / 10
 
-  const evaluation = evaluateConstraints(model, brief)
   return {
     model,
     score,
-    match: matchLabel(raw, evaluation.soft),
+    match: matchLabel(raw, warnings),
     reasons: buildReasons(model, brief, parts),
-    warnings: evaluation.soft,
+    warnings,
   }
 }
 
@@ -213,9 +201,14 @@ export function findOptions(brief: BuildBrief, library: Model[], config: FindOpt
   const ceiling = brief.constraints.difficultyMax
   const budget = brief.constraints.timeMinutesMax
 
-  const scored = library
-    .filter((model) => !evaluateConstraints(model, brief).excluded)
-    .map((model) => scoreModel(model, brief))
+  const scored: RankedOption[] = []
+  for (const model of library) {
+    const relevance = scoreObjectRelevance(model, brief)
+    if (brief.objectLabel !== OPEN_OBJECT && relevance === 0) continue
+    const evaluation = evaluateConstraints(model, brief)
+    if (evaluation.excluded) continue
+    scored.push(scoreModel(model, brief, relevance, evaluation.soft))
+  }
 
   const tiers: RankedOption[][] = [
     scored.filter((option) => option.model.difficulty <= ceiling && option.model.timeMinutes.max <= budget),
@@ -225,6 +218,18 @@ export function findOptions(brief: BuildBrief, library: Model[], config: FindOpt
 
   const chosen = tiers.find((tier) => tier.length >= minResults) ?? tiers[tiers.length - 1] ?? []
   return chosen.sort(byScoreDesc).slice(0, limit)
+}
+
+/** Explain a failed search without implying that relaxing limits creates a missing Model. */
+export function explainNoOptions(brief: BuildBrief, library: Model[]): string {
+  const candidates = library
+    .filter((model) => isRetrievable(model) && (brief.objectLabel === OPEN_OBJECT || scoreObjectRelevance(model, brief) > 0))
+    .map((model) => ({ model, ...evaluateConstraints(model, brief) }))
+    .sort((a, b) => a.hard.length - b.hard.length || a.model.difficulty - b.model.difficulty)
+  const closest = candidates[0]
+  if (!closest) return 'The library has no matching model yet. Try another object or browse the Library.'
+  const reasons = closest.excluded ? closest.hard : closest.soft
+  return [closest.model.title + ' is outside your limits.', ...reasons].join(' ')
 }
 
 function byScoreDesc(a: RankedOption, b: RankedOption): number {
