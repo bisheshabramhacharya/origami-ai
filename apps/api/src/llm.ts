@@ -107,7 +107,7 @@ export async function llmExplain(settings: LlmSettings, context: TutorContext): 
 const BRIEF_SYSTEM = [
   'You read a paper-crafting request and return structured JSON.',
   'Return ONLY a JSON object. No prose, no markdown fences.',
-  'Shape: {"objectLabel": string, "objectTags": string[], "difficultyMax": 1-5, "timeMinutesMax": number, "sheetsMax": number, "noScissors": boolean, "noGlue": boolean, "noPrinter": boolean, "paperWeights": string[], "notes": string[]}',
+  'Shape: {"objectLabel": string, "objectTags": string[], "difficultyMax": 1-5, "timeMinutesMax": number, "sheetsMax": number, "noTools": boolean, "noScissors": boolean, "noGlue": boolean, "noPrinter": boolean, "paperWeights": string[], "notes": string[]}',
   'paperWeights may only contain: printer, copy, cardstock, kami, tissue-foil, kraft, any.',
   'objectTags should list the object plus synonyms a model library might be tagged with.',
   'Only state what the request actually implies. Do not invent constraints.',
@@ -171,6 +171,7 @@ export async function llmBrief(settings: LlmSettings, rawText: string, base: Bui
       difficultyMax: num(raw.difficultyMax, 1, 5) ?? base.constraints.difficultyMax,
       timeMinutesMax: num(raw.timeMinutesMax, 1, 600) ?? base.constraints.timeMinutesMax,
       sheetsMax: num(raw.sheetsMax, 1, 100) ?? base.constraints.sheetsMax,
+      noTools: bool(raw.noTools) ?? base.constraints.noTools,
       noScissors: bool(raw.noScissors) ?? base.constraints.noScissors,
       noGlue: bool(raw.noGlue) ?? base.constraints.noGlue,
       noPrinter: bool(raw.noPrinter) ?? base.constraints.noPrinter,

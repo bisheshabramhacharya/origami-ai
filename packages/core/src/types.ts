@@ -241,6 +241,7 @@ export const ConstraintsSchema = z.object({
   difficultyMax: z.number().int().min(1).max(5).default(3),
   timeMinutesMax: z.number().int().min(1).default(60),
   sheetsMax: z.number().int().min(1).default(8),
+  noTools: z.boolean().default(false),
   noScissors: z.boolean().default(false),
   noGlue: z.boolean().default(false),
   noPrinter: z.boolean().default(false),
