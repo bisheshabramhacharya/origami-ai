@@ -1,6 +1,5 @@
-import { type ExplanationLevel, type Model, nextLevel } from '@origami/core'
+import type { Model } from '@origami/core'
 import { useEffect, useState } from 'react'
-import { explain, type ExplainResult } from '../lib/api'
 import { Badge } from './Badge'
 import { DiagramView } from './DiagramView'
 import { ModelMeta } from './ModelMeta'
@@ -54,20 +53,10 @@ function StepList({
 export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void }) {
   const [stepIndex, setStepIndex] = useState(0)
   const [finished, setFinished] = useState(false)
-  const [level, setLevel] = useState<ExplanationLevel>('simpler')
-  const [attempts, setAttempts] = useState(0)
-  const [result, setResult] = useState<ExplainResult | null>(null)
-  const [loading, setLoading] = useState(false)
 
   const step = model.steps[stepIndex]
   const isLast = stepIndex === model.steps.length - 1
   const progress = ((stepIndex + 1) / model.steps.length) * 100
-
-  useEffect(() => {
-    setResult(null)
-    setAttempts(0)
-    setLevel('simpler')
-  }, [model.id, stepIndex])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -79,19 +68,6 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
   }, [model.steps.length])
 
   if (!step) return null
-
-  async function ask(chosen: ExplanationLevel) {
-    setLoading(true)
-    setLevel(chosen)
-    const index = attempts
-    try {
-      const response = await explain({ model, step: step!, level: chosen, attemptIndex: index })
-      setResult(response)
-      setAttempts(index + 1)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   if (finished) {
     return (
@@ -221,14 +197,7 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
             </div>
           </div>
 
-          <StuckPanel
-            step={step}
-            level={level}
-            attempts={attempts}
-            result={result}
-            loading={loading}
-            onAsk={(chosen) => ask(chosen)}
-          />
+          <StuckPanel key={model.id + '/' + step.id} model={model} step={step} />
 
           <div className="flex items-center justify-between gap-3">
             <button
