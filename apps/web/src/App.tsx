@@ -58,7 +58,7 @@ export function App() {
     if (llm !== 'anthropic') return
 
     setRefining(true)
-    const refined = await refineBrief(text)
+    const refined = await refineBrief(local)
     if (token !== requestToken.current) return
     setRefining(false)
     if (!refined?.enriched) return

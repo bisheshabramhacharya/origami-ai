@@ -5,8 +5,8 @@ import { PAPER_WEIGHT_LABELS } from '../lib/format'
 function ConstraintChips({ brief }: { brief: BuildBrief }) {
   const c = brief.constraints
   const chips: string[] = [`up to difficulty ${c.difficultyMax} (${difficultyLabel(c.difficultyMax).toLowerCase()})`]
-  chips.push(`under ${c.timeMinutesMax} min`)
-  chips.push(c.sheetsMax >= 8 ? 'no sheet limit' : `up to ${c.sheetsMax} sheet${c.sheetsMax === 1 ? '' : 's'}`)
+  chips.push(`up to ${c.timeMinutesMax} min`)
+  chips.push(`up to ${c.sheetsMax} sheet${c.sheetsMax === 1 ? '' : 's'}`)
   if (c.paperWeights.length > 0) chips.push(`using ${c.paperWeights.map((w) => PAPER_WEIGHT_LABELS[w]).join(' or ')}`)
   if (c.noScissors) chips.push('no scissors')
   if (c.noGlue) chips.push('no glue')

@@ -5,6 +5,7 @@ import {
   type GroundingReport,
   type Model,
   type Step,
+  acceptRefinement,
   HeuristicTutor,
   explainStep,
 } from '@origami/core'
@@ -48,12 +49,14 @@ export async function getHealth(): Promise<Health | null> {
  * The API only ever refines the local result. If it is unreachable, slow, or returns
  * something we cannot trust, the local brief is already good enough to keep going.
  */
-export async function refineBrief(text: string): Promise<{ brief: BuildBrief; enriched: boolean } | null> {
+export async function refineBrief(local: BuildBrief): Promise<{ brief: BuildBrief; enriched: boolean } | null> {
   try {
-    return await request<{ brief: BuildBrief; enriched: boolean }>('/api/brief', {
+    const payload = await request<{ brief: unknown; enriched: boolean }>('/api/brief', {
       method: 'POST',
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text: local.rawText }),
     })
+    const brief = payload.enriched === true ? acceptRefinement(local, payload.brief) : null
+    return brief ? { brief, enriched: true } : null
   } catch {
     return null
   }
