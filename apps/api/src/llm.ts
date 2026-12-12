@@ -1,7 +1,6 @@
 import {
   type BuildBrief,
-  BuildBriefSchema,
-  mergeBrief,
+  acceptRefinement,
 } from '@origami/core'
 
 const DEFAULT_MODEL = 'claude-sonnet-4-5'
@@ -170,7 +169,7 @@ export async function llmBrief(settings: LlmSettings, rawText: string, base: Bui
     constraints: {
       ...base.constraints,
       difficultyMax: num(raw.difficultyMax, 1, 5) ?? base.constraints.difficultyMax,
-      timeMinutesMax: num(raw.timeMinutesMax, 5, 600) ?? base.constraints.timeMinutesMax,
+      timeMinutesMax: num(raw.timeMinutesMax, 1, 600) ?? base.constraints.timeMinutesMax,
       sheetsMax: num(raw.sheetsMax, 1, 100) ?? base.constraints.sheetsMax,
       noScissors: bool(raw.noScissors) ?? base.constraints.noScissors,
       noGlue: bool(raw.noGlue) ?? base.constraints.noGlue,
@@ -182,7 +181,5 @@ export async function llmBrief(settings: LlmSettings, rawText: string, base: Bui
     source: 'llm' as const,
   }
 
-  const result = BuildBriefSchema.safeParse(candidate)
-  if (!result.success) return null
-  return mergeBrief(base, result.data)
+  return acceptRefinement(base, candidate)
 }
