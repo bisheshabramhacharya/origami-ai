@@ -1,45 +1,56 @@
-import { OPERATION_LABELS, type GroundingReport, type GroundingViolation, type Model, type Operation, type Step } from './types'
+import { OPERATIONS, OPERATION_LABELS, type GroundingReport, type GroundingViolation, type Model, type Operation, type Step } from './types'
 
-interface OperationPattern {
-  operation: Operation
-  pattern: RegExp
+// Prefer a verb with a direct object for ambiguous words ("curl each corner"
+// vs "a slight curl"). Match the verb only, so reports quote the operation.
+const OBJECT = String.raw`(?=\s+(?:it|the|this|that|these|those|them|your|each|both|either|one|two|all|a|an)\b)`
+
+function action(verb: string): RegExp {
+  return new RegExp('(?:\\b' + verb + ')' + OBJECT, 'i')
 }
 
-const NAMED_OBJECTS = '(?:it|the|this|that|these|those|them)'
-const NAMED_OBJECT_LOOKAHEAD = `(?=\\s+${NAMED_OBJECTS}\\b)`
+function namedFold(name: string, verb?: string, extra?: RegExp): RegExp {
+  const phrase = '\\b' + name + '[ -]?fold(?:s|ed|ing)?\\b'
+  return new RegExp([phrase, verb && action(verb).source, extra?.source].filter(Boolean).join('|'), 'i')
+}
 
-const PATTERNS: OperationPattern[] = [
-  { operation: 'rabbit-ear-fold', pattern: /\brabbit[\s-]?ears?\b/i },
-  { operation: 'reverse-fold', pattern: new RegExp(`\\breverse[\\s-]?folds?\\b|\\brevers(?:e|ed|ing)${NAMED_OBJECT_LOOKAHEAD}`, 'i') },
-  { operation: 'squash-fold', pattern: new RegExp(`\\bsquash(?:ed|ing)?[\\s-]?folds?\\b|\\bsquash(?:ed|ing)?${NAMED_OBJECT_LOOKAHEAD}`, 'i') },
-  { operation: 'petal-fold', pattern: new RegExp(`\\bpetal[\\s-]?folds?\\b|\\bpetals?${NAMED_OBJECT_LOOKAHEAD}`, 'i') },
-  { operation: 'crimp-fold', pattern: new RegExp(`\\bcrimped?[\\s-]?folds?\\b|\\bcrimp(?:ed|ing)?${NAMED_OBJECT_LOOKAHEAD}`, 'i') },
-  { operation: 'pleat-fold', pattern: /\bpleats?(ed)?[\s-]?folds?\b|\bpleated\b|\bpleat(?:s|ed|ing)?\b(?=\s+(?:it|the|this|that)\b)/i },
-  { operation: 'blintz-fold', pattern: /\bblintz(ed)?\b/i },
-  { operation: 'kite-fold', pattern: /\bkite[\s-]?folds?\b/i },
-  { operation: 'mountain-fold', pattern: /\bmountain[\s-]?folds?\b/i },
-  { operation: 'valley-fold', pattern: /\bvalley[\s-]?folds?\b/i },
-  { operation: 'unfold', pattern: /\bunfold(s|ed|ing)?\b/i },
-  { operation: 'crease', pattern: /\bcreas(e|es|ed|ing)\b/i },
-  { operation: 'collapse', pattern: /\bcollaps(e|es|ed|ing)\b/i },
-  { operation: 'turn-over', pattern: /\bturn (it )?(over|around)\b|\bturn[- ]over\b/i },
-  { operation: 'press-flat', pattern: /\bpress (it )?(flat|down)\b|\bflatten\b/i },
-  { operation: 'open', pattern: /\bopen (it )?out\b|\bopen out\b|\bopen (it )?up\b/i },
-  { operation: 'cut', pattern: /\bcut(s|ting)?\b|\bsnip\b/i },
-  { operation: 'score', pattern: /\bscor(e|es|ed|ing)\b/i },
-  { operation: 'punch', pattern: /\bpunche?s?\b|\bhole punch\b/i },
-  { operation: 'inflate', pattern: /\binflat(e|es|ed|ing)\b|\bblow (it )?up\b/i },
-  { operation: 'insert', pattern: /\binsert(s|ed|ing)?\b/i },
-  { operation: 'tuck', pattern: /\btuck(s|ed|ing)?\b|\btuck in\b/i },
-  { operation: 'assemble', pattern: /\bassembl(e|es|ed|ing)\b|\bglue together\b/i },
-  { operation: 'glue', pattern: /\bglu(e|es|ed|ing)\b/i },
-  { operation: 'tape', pattern: /\btap(e|es|ed|ing)\b/i },
-  { operation: 'staple', pattern: /\bstapl(e|es|ed|ing)\b/i },
-  { operation: 'print', pattern: /\bprint(?:ing)? (?:out|the|it|this|these|them|all|at|on)\b/i },
-  { operation: 'stand', pattern: /\bstand (it )?up\b|\bstands? (up|on)\b/i },
-  { operation: 'shape', pattern: /\bshape (it|the|them)\b|\bshaping\b/i },
-  { operation: 'fold', pattern: /\bfold(s|ed|ing)?\b/i },
-]
+// Every new Operation needs a detector. See the Grounding notes in README
+// for the limits of phrase detection and the held-out examples.
+const PATTERNS: Record<Operation, RegExp> = {
+  'rabbit-ear-fold': /\brabbit[ -]?ears?\b/i,
+  'reverse-fold': namedFold('reverse', 'revers(?:e|ed|ing)'),
+  'squash-fold': namedFold('squash(?:ed|ing)?', 'squash(?:ed|ing)?'),
+  'petal-fold': namedFold('petal', 'petals?'),
+  'crimp-fold': namedFold('crimp(?:ed)?', 'crimp(?:ed|ing)?'),
+  'pleat-fold': namedFold('pleat(?:s|ed)?', 'pleat(?:s|ed|ing)?', /\bpleated\b/),
+  'blintz-fold': /\bblintz(?:ed|ing)?\b/i,
+  'kite-fold': namedFold('kite'),
+  'mountain-fold': namedFold('mountain'),
+  'valley-fold': namedFold('valley'),
+  unfold: /\bunfold(s|ed|ing)?\b/i,
+  crease: /\bcreas(e|es|ed|ing)\b/i,
+  collapse: /\bcollaps(e|es|ed|ing)\b/i,
+  flip: action('flip(?:ping)?'),
+  rotate: /\brotat(?:e|es|ed|ing)\b/i,
+  'turn-over': /\bturn (it )?(over|around)\b|\bturn[- ]over\b/i,
+  'press-flat': /\bpress (it )?(flat|down)\b|\bflatten\b/i,
+  open: /\bopen (it )?(out|up)\b/i,
+  cut: /\bcut(s|ting)?\b|\bsnip(?:s|ped|ping)?\b/i,
+  score: /\bscor(e|es|ed|ing)\b/i,
+  punch: /\bpunch(?:es|ed|ing)?\b/i,
+  roll: action('roll(?:ing)?'),
+  curl: action('curl(?:ing)?'),
+  inflate: /\binflat(e|es|ed|ing)\b|\bblow (it )?up\b/i,
+  insert: /\binsert(s|ed|ing)?\b/i,
+  tuck: /\btuck(s|ed|ing)?\b|\btuck in\b/i,
+  assemble: /\bassembl(e|es|ed|ing)\b|\bglue together\b/i,
+  glue: /\bglu(e|es|ed|ing)\b/i,
+  tape: /\btap(e|es|ed|ing)\b/i,
+  staple: /\bstapl(e|es|ed|ing)\b/i,
+  print: /\bprint(?:ing)? (?:out|the|it|this|these|them|all|at|on|a|an|your|each|both)\b/i,
+  stand: /\bstand (it )?up\b|\bstands? (up|on)\b/i,
+  shape: /\bshape (it|the|them)\b|\bshaping\b/i,
+  fold: /\bfold(s|ed|ing)?\b/i,
+}
 
 export function modelOperations(model: Model): Operation[] {
   const set = new Set<Operation>()
@@ -55,9 +66,7 @@ export function stepOperations(step: Step): Operation[] {
 
 /**
  * A model may only be explained using operations it actually performs.
- * Fold, unfold and crease are mutually implied: you cannot do one without the others,
- * and none of them can be an "impossible fold" on their own. The named folds, cuts and
- * adhesives are what the guard really polices.
+ * Unfolding and named folds imply folding, which in turn implies a crease.
  */
 export function expandImplied(operations: Operation[]): Operation[] {
   const set = new Set<Operation>(operations)
@@ -70,14 +79,13 @@ export function expandImplied(operations: Operation[]): Operation[] {
 }
 
 export function extractOperations(text: string): Array<{ operation: Operation; term: string }> {
-  const found = new Map<Operation, string>()
-  for (const { operation, pattern } of PATTERNS) {
-    const match = pattern.exec(text)
-    if (match && !found.has(operation)) {
-      found.set(operation, match[0].toLowerCase())
-    }
+  const normalized = text.replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ')
+  const found: Array<{ operation: Operation; term: string }> = []
+  for (const operation of OPERATIONS) {
+    const match = PATTERNS[operation].exec(normalized)
+    if (match) found.push({ operation, term: match[0].toLowerCase() })
   }
-  return [...found.entries()].map(([operation, term]) => ({ operation, term }))
+  return found
 }
 
 export function checkGrounding(text: string, model: Model): GroundingReport {
@@ -85,11 +93,9 @@ export function checkGrounding(text: string, model: Model): GroundingReport {
   const allowedSet = new Set(allowed)
   const mentioned = extractOperations(text)
 
-  const seen = new Set<string>()
   const violations: GroundingViolation[] = []
   for (const { operation, term } of mentioned) {
-    if (allowedSet.has(operation) || seen.has(operation)) continue
-    seen.add(operation)
+    if (allowedSet.has(operation)) continue
     violations.push({
       operation,
       term,
@@ -101,7 +107,7 @@ export function checkGrounding(text: string, model: Model): GroundingReport {
     ok: violations.length === 0,
     violations,
     allowedOperations: allowed,
-    mentionedOperations: [...new Set(mentioned.map((entry) => entry.operation))].sort(),
+    mentionedOperations: mentioned.map((entry) => entry.operation).sort(),
   }
 }
 
