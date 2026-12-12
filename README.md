@@ -76,14 +76,14 @@ answers "I'm stuck" with an LLM instead of the heuristic tutor.
 4. **Unstick** — asking again rotates through five explanation levels: simpler, diagram walkthrough,
    analogy, fault-finding, full detail.
 
-### The seed library
+### Resuming a build
 
-17 models across 10 techniques, from a 3-minute folded bird to a 75-minute printable papercraft bird.
-Every one carries declared operations, per-step diagrams, checkpoints, common mistakes, provenance and
-validation. The library is validated at import time — a model that cuts without listing a cutting tool,
-skips a step ordinal, or lists an adhesive no step applies will throw rather than load.
+The browser remembers one unfinished build on this device. Reload the player to return to the
+current Step. Open a new tab or use the Origami AI button to see the option to resume or discard.
+Finishing a build clears it. If storage is blocked, you can still work in the open tab.
 
-Add one in `packages/core/src/data/`, then run `pnpm test`. The audit does the rest.
+Only the Model ID, Step ID and record version are saved. The app reads the current instructions
+from the validated Library. It drops a save if the Model or Step no longer exists.
 
 ### Grounding for authors
 
@@ -101,9 +101,18 @@ On its second set of 12 unsupported and 12 legitimate instructions for the heart
 guard missed 10 and flagged no legitimate instructions. The revised guard missed none and
 flagged none. The suite also checks every authored Step at all five levels and attempts 0 to 20.
 
+### The seed library
+
+17 models across 10 techniques, from a 3-minute folded bird to a 75-minute printable papercraft bird.
+Every one carries declared operations, per-step diagrams, checkpoints, common mistakes, provenance and
+validation. The library is validated at import time — a model that cuts without listing a cutting tool,
+skips a step ordinal, or lists an adhesive no step applies will throw rather than load.
+
+Add one in `packages/core/src/data/`, then run `pnpm test`. The audit does the rest.
+
 ## What is not here yet
 
-Camera inspection of your paper, original model generation, accounts, saved builds, and image assets.
+Camera inspection of your paper, original model generation, accounts, cross-device sync, and image assets.
 Original generation is blocked on real geometric validation; see ADR-0001.
 
 ## Vocabulary

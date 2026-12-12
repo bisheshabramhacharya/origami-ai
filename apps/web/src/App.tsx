@@ -1,5 +1,6 @@
 import {
   type BuildBrief,
+  type BuildPosition,
   type Model,
   type RankedOption,
   SEED_LIBRARY,
@@ -11,6 +12,8 @@ import { BuildPanel } from './components/BuildPanel'
 import { LibraryPanel } from './components/LibraryPanel'
 import { OptionsPanel } from './components/OptionsPanel'
 import { RequestPanel } from './components/RequestPanel'
+import { ResumeBuild } from './components/ResumeBuild'
+import { onProgressChange, progress } from './lib/progress'
 import { getHealth, refineBrief } from './lib/api'
 
 type Screen = 'ask' | 'options' | 'build' | 'library'
@@ -25,12 +28,15 @@ function Mark() {
 }
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>('ask')
+  const [initial] = useState(() => progress.load())
+  const [saved, setSaved] = useState<BuildPosition | null>(initial?.position ?? null)
+  const [canSave, setCanSave] = useState(true)
+  const [screen, setScreen] = useState<Screen>(initial?.active ? 'build' : 'ask')
   const [brief, setBrief] = useState<BuildBrief | null>(null)
   const [options, setOptions] = useState<RankedOption[]>([])
   const [enriched, setEnriched] = useState(false)
   const [refining, setRefining] = useState(false)
-  const [model, setModel] = useState<Model | null>(null)
+  const [model, setModel] = useState<Model | null>(initial?.position.model ?? null)
   const [lastText, setLastText] = useState('')
   const [llm, setLlm] = useState<string | null>(null)
   const requestToken = useRef(0)
@@ -44,6 +50,16 @@ export function App() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (screen === 'build' || !canSave) return
+    // Keep the resume offer in sync without interrupting another active player.
+    function refresh() {
+      setSaved(progress.load()?.position ?? null)
+    }
+    refresh()
+    return onProgressChange(refresh)
+  }, [screen, canSave])
 
   async function handleSubmit(text: string) {
     const token = (requestToken.current += 1)
@@ -68,16 +84,37 @@ export function App() {
     setEnriched(true)
   }
 
+  function remember(model: Model, stepIndex: number) {
+    const position = { model, stepIndex }
+    setSaved(position)
+    setCanSave(progress.save(position))
+  }
+
   function choose(chosen: Model) {
+    if (saved && saved.model.id !== chosen.id && saved.stepIndex > 0) {
+      if (!window.confirm(`Replace your progress on ${saved.model.title} with ${chosen.title}?`)) return
+    }
+    remember(chosen, saved?.model.id === chosen.id ? saved.stepIndex : 0)
     setModel(chosen)
     setScreen('build')
     window.scrollTo({ top: 0 })
   }
 
+  function discard() {
+    if (saved) progress.clear(saved)
+    setSaved(null)
+  }
+
+  function leavePlayer(next: Exclude<Screen, 'build'>) {
+    progress.pause()
+    setScreen(next)
+    window.scrollTo({ top: 0 })
+  }
+
   function goHome() {
     requestToken.current += 1
-    setScreen('ask')
-    window.scrollTo({ top: 0 })
+    setRefining(false)
+    leavePlayer('ask')
   }
 
   return (
@@ -109,7 +146,7 @@ export function App() {
             <button
               type="button"
               className={screen === 'library' ? 'btn-primary' : 'btn-ghost'}
-              onClick={() => setScreen('library')}
+              onClick={() => leavePlayer('library')}
             >
               Library
             </button>
@@ -118,6 +155,9 @@ export function App() {
       </header>
 
       <main className="flex-1">
+        {screen === 'ask' && saved && (
+          <ResumeBuild position={saved} onResume={() => choose(saved.model)} onDiscard={discard} />
+        )}
         {screen === 'ask' && <RequestPanel onSubmit={handleSubmit} busy={false} initialText={lastText} />}
 
         {screen === 'options' && brief && (
@@ -131,7 +171,17 @@ export function App() {
           />
         )}
 
-        {screen === 'build' && model && <BuildPanel model={model} onBack={() => setScreen(brief ? 'options' : 'library')} />}
+        {screen === 'build' && model && (
+          <BuildPanel
+            model={model}
+            stepIndex={saved?.stepIndex ?? null}
+            canSave={canSave}
+            backLabel={brief ? 'Options' : 'Library'}
+            onStep={(index) => remember(model, index)}
+            onFinish={discard}
+            onBack={() => leavePlayer(brief ? 'options' : 'library')}
+          />
+        )}
 
         {screen === 'library' && <LibraryPanel onStart={choose} onBack={() => setScreen(brief ? 'options' : 'ask')} />}
       </main>
