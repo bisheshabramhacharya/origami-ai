@@ -1,5 +1,4 @@
-import { describeOperations } from './grounding'
-import { checkGrounding } from './grounding'
+import { checkGrounding, describeOperations } from './grounding'
 import { OPERATION_LABELS, type Diagram, type Explanation, type ExplanationLevel, type GroundingReport, type Model, type Step } from './types'
 
 export interface TutorInput {
@@ -157,20 +156,31 @@ export class HeuristicTutor implements TutorProvider {
   }
 }
 
+function checkExplanation(explanation: Explanation, model: Model): GroundingReport {
+  const { text, hint } = explanation
+  return checkGrounding(hint ? text + '. ' + hint : text, model)
+}
+
 export async function explainStep(input: TutorInput, provider: TutorProvider): Promise<TutorResult> {
   const explanation = await provider.explain(input)
-  const grounding = checkGrounding(explanation.text, input.model)
+  const grounding = checkExplanation(explanation, input.model)
+  if (grounding.ok) return { explanation, grounding }
 
-  if (grounding.ok || provider.name === 'heuristic') {
-    return { explanation, grounding }
-  }
-
+  const rejected = { explanation, grounding }
   const fallback = await new HeuristicTutor().explain(input)
-  return {
-    explanation: fallback,
-    grounding: checkGrounding(fallback.text, input.model),
-    rejected: { explanation, grounding },
+  const checked = checkExplanation(fallback, input.model)
+  if (checked.ok) return { explanation: fallback, grounding: checked, rejected }
+
+  // Authored text or a checkpoint can itself contain an undeclared Operation.
+  // Give no additional instructions in that case.
+  const safe: Explanation = {
+    modelId: input.model.id,
+    stepId: input.step.id,
+    level: input.level,
+    provider: 'heuristic',
+    text: 'Compare your paper with the diagram for this step.',
   }
+  return { explanation: safe, grounding: checkExplanation(safe, input.model), rejected }
 }
 
 export function nextLevel(current: ExplanationLevel, attemptIndex: number): ExplanationLevel {

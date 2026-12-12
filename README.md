@@ -49,7 +49,7 @@ pnpm dev
 
 ```bash
 pnpm -r typecheck
-pnpm test           # 85 behavioural tests, all through one seam
+pnpm test           # behavioural tests through the core package
 pnpm -r build
 ```
 
@@ -84,6 +84,22 @@ validation. The library is validated at import time — a model that cuts withou
 skips a step ordinal, or lists an adhesive no step applies will throw rather than load.
 
 Add one in `packages/core/src/data/`, then run `pnpm test`. The audit does the rest.
+
+### Grounding for authors
+
+Declare each Step's Operations and use `explainStep` for Tutor replies. It checks the text and
+hint against the whole Model, including the offline fallback. If both replies fail, the learner
+gets a prompt to check the diagram. The rejected reply stays in the report for diagnostics.
+
+The guard recognises named Operations in English. It can miss indirect instructions such as
+“bring the ends together with a dab of paste” or flag a negation such as “do not cut”.
+An allowed Operation may still be wrong for this Step, edge or direction. Check the physical
+build and the Step order when reviewing a Model.
+
+`packages/core/test/grounding-corpus.test.ts` reports misses and false positives separately.
+On its second set of 12 unsupported and 12 legitimate instructions for the heart, the original
+guard missed 10 and flagged no legitimate instructions. The revised guard missed none and
+flagged none. The suite also checks every authored Step at all five levels and attempts 0 to 20.
 
 ## What is not here yet
 

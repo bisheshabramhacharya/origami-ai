@@ -3,7 +3,6 @@ import {
   HeuristicTutor,
   type ExplanationLevel,
   SEED_LIBRARY,
-  checkGrounding,
   describeDiagram,
   explainStep,
   getModel,
@@ -104,9 +103,12 @@ describe('the safety net across the whole library', () => {
     for (const model of SEED_LIBRARY) {
       for (const step of model.steps) {
         for (const level of LEVELS) {
-          const explanation = await tutor.explain({ model, step, level, attemptIndex: 1 })
-          const report = checkGrounding(explanation.text, model)
-          expect(report.ok, `${model.id}/${step.id}/${level}: ${explanation.text}`).toBe(true)
+          for (let attemptIndex = 0; attemptIndex <= 20; attemptIndex++) {
+            const input = { model, step, level, attemptIndex }
+            const result = await explainStep(input, tutor)
+            expect(result.rejected, [model.id, step.id, level, attemptIndex].join('/')).toBeUndefined()
+            expect(result.grounding.ok).toBe(true)
+          }
         }
       }
     }
