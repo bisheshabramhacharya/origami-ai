@@ -1,5 +1,6 @@
+import { z } from 'zod'
 import { checkGrounding, describeOperations } from './grounding'
-import { OPERATION_LABELS, type Diagram, type Explanation, type ExplanationLevel, type GroundingReport, type Model, type Step } from './types'
+import { ExplanationSchema, GroundingReportSchema, OPERATION_LABELS, type Diagram, type Explanation, type ExplanationLevel, type GroundingReport, type Model, type Step } from './types'
 
 export interface TutorInput {
   model: Model
@@ -183,9 +184,35 @@ export async function explainStep(input: TutorInput, provider: TutorProvider): P
   return { explanation: safe, grounding: checkExplanation(safe, input.model), rejected }
 }
 
-export function nextLevel(current: ExplanationLevel, attemptIndex: number): ExplanationLevel {
-  const order: ExplanationLevel[] = ['simpler', 'visual', 'analogy', 'troubleshoot', 'detail']
-  return order[attemptIndex % order.length] ?? current
+// A reply may arrive from an older API or a different Step. Decode it before
+// rendering and run the local guard even if the service marked it as safe.
+const TutorReplySchema = z.object({
+  explanation: ExplanationSchema,
+  rejected: z.object({ explanation: ExplanationSchema, grounding: GroundingReportSchema }).nullish(),
+})
+
+export async function acceptTutorReply(input: TutorInput, payload: unknown): Promise<TutorResult | null> {
+  const reply = TutorReplySchema.safeParse(payload)
+  if (!reply.success) return null
+  const { explanation, rejected } = reply.data
+  if (
+    explanation.modelId !== input.model.id ||
+    explanation.stepId !== input.step.id ||
+    explanation.level !== input.level ||
+    !explanation.text.trim()
+  ) return null
+
+  const result = await explainStep(input, { name: explanation.provider, explain: async () => explanation })
+  if (!result.rejected && rejected?.grounding.violations.length) return { ...result, rejected }
+  return result
+}
+
+const LEVEL_ORDER: ExplanationLevel[] = ['simpler', 'visual', 'analogy', 'troubleshoot', 'detail']
+
+/** With no explicit index, continue from the level the learner last chose. */
+export function nextLevel(current: ExplanationLevel, attemptIndex?: number): ExplanationLevel {
+  const index = attemptIndex ?? LEVEL_ORDER.indexOf(current) + 1
+  return LEVEL_ORDER[index % LEVEL_ORDER.length] ?? current
 }
 
 export function operationVocabulary(step: Step): string {

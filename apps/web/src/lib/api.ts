@@ -1,11 +1,9 @@
 import {
   type BuildBrief,
-  type Explanation,
-  type ExplanationLevel,
-  type GroundingReport,
-  type Model,
-  type Step,
+  type TutorInput,
+  type TutorResult,
   acceptRefinement,
+  acceptTutorReply,
   HeuristicTutor,
   explainStep,
 } from '@origami/core'
@@ -17,14 +15,6 @@ export interface Health {
   ok: boolean
   models: number
   llm: string
-}
-
-export interface ExplainResult {
-  explanation: Explanation
-  grounding: GroundingReport
-  rejected: { explanation: Explanation; grounding: GroundingReport } | null
-  note?: string
-  source: 'api' | 'offline'
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -62,19 +52,9 @@ export async function refineBrief(local: BuildBrief): Promise<{ brief: BuildBrie
   }
 }
 
-export async function explain(input: {
-  model: Model
-  step: Step
-  level: ExplanationLevel
-  attemptIndex: number
-}): Promise<ExplainResult> {
+export async function explain(input: TutorInput): Promise<TutorResult> {
   try {
-    const payload = await request<{
-      explanation: Explanation
-      grounding: GroundingReport
-      rejected: { explanation: Explanation; grounding: GroundingReport } | null
-      note?: string
-    }>('/api/explain', {
+    const payload = await request<unknown>('/api/explain', {
       method: 'POST',
       body: JSON.stringify({
         modelId: input.model.id,
@@ -83,14 +63,10 @@ export async function explain(input: {
         attemptIndex: input.attemptIndex,
       }),
     })
-    return { ...payload, source: 'api' }
+    const result = await acceptTutorReply(input, payload)
+    if (result) return result
   } catch {
-    const result = await explainStep(input, new HeuristicTutor())
-    return {
-      explanation: result.explanation,
-      grounding: result.grounding,
-      rejected: result.rejected ?? null,
-      source: 'offline',
-    }
+    // The same offline path covers network failures and obsolete API replies.
   }
+  return explainStep(input, new HeuristicTutor())
 }
