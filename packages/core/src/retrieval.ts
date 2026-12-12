@@ -67,13 +67,15 @@ export function evaluateConstraints(model: Model, brief: BuildBrief): ExclusionR
   if (c.techniquesAllowed.length > 0 && !c.techniquesAllowed.includes(model.technique)) {
     hard.push(`Outside the techniques you asked for.`)
   }
-  if (c.noScissors && model.tools.some((tool) => MEDIUM_TOOLS.has(tool))) {
+  if (c.noTools && model.tools.length > 0) {
+    hard.push('Needs ' + model.tools.map((tool) => tool.replaceAll('-', ' ')).join(', ') + '.')
+  } else if (c.noScissors && model.tools.some((tool) => MEDIUM_TOOLS.has(tool))) {
     hard.push('Needs scissors or a craft knife.')
   }
   if (c.noGlue && model.adhesives.length > 0) {
     hard.push('Needs glue or tape.')
   }
-  if (c.noPrinter && model.tools.includes('printer')) {
+  if (!c.noTools && c.noPrinter && model.tools.includes('printer')) {
     hard.push('Needs a printer.')
   }
   if (model.paper.sheets > c.sheetsMax) {
@@ -161,6 +163,7 @@ function buildReasons(model: Model, brief: BuildBrief, parts: Record<string, num
   if (model.timeMinutes.max <= brief.constraints.timeMinutesMax) {
     reasons.push(`Finishes inside ${brief.constraints.timeMinutesMax} minutes (${model.timeMinutes.min}-${model.timeMinutes.max} min).`)
   }
+  if (brief.constraints.noTools && model.tools.length === 0) reasons.push('No tools needed.')
   if (brief.constraints.noGlue && model.adhesives.length === 0) reasons.push('No glue or tape needed.')
   if (brief.constraints.noScissors && !model.tools.some((tool) => MEDIUM_TOOLS.has(tool))) reasons.push('No cutting needed.')
   if (model.paper.sheets === 1 && brief.constraints.sheetsMax === 1) reasons.push('Uses a single sheet.')

@@ -12,6 +12,7 @@ const STOPWORDS = new Set([
   'quick', 'short', 'hard', 'expert', 'intermediate', 'advanced', 'under', 'about', 'less', 'than', 'up',
   'minutes', 'minute', 'mins', 'min', 'hours', 'hour', 'hrs', 'hr', 'sheet', 'sheets', 'piece', 'pieces',
   'single', 'no', 'not', 'without', 'but', 'glue', 'tape', 'scissors', 'tools', 'cutting', 'printing',
+  'any', 'tool', 'tool-free', 'hands', 'dont', 'don', 't', 'nothing', 'cannot', 'free',
   'printer', 'copy', 'plain', 'a4', 'letter', 'cardstock', 'kami', 'origami', 'kirigami', 'folded', 'modular',
   'papercraft', 'printable', 'cut-and-fold', 'very', 'use', 'first', 'time', 'model', 'instructions',
 ])
@@ -187,6 +188,7 @@ function defaultConstraints(): Constraints {
     difficultyMax: 3,
     timeMinutesMax: 60,
     sheetsMax: 8,
+    noTools: false,
     noScissors: false,
     noGlue: false,
     noPrinter: false,
@@ -259,10 +261,14 @@ export function parseConstraints(rawText: string): ConstraintParse {
     }
     return false
   }
+  constraints.noTools =
+    /\b(?:no|without|don'?t have|do not have|can'?t use|cannot use) (?:any )?tools?\b/.test(text) ||
+    /\btool[- ]free\b/.test(text) ||
+    /\b(?:just|only|nothing but) (?:use )?(?:paper and )?(?:my |our |your )?hands\b/.test(text)
   constraints.noScissors = refused(/\b(?:scissors?|cutting|cut|craft knife)\b/g)
   constraints.noGlue = refused(/\b(?:glue|gluing|tape|adhesives?)\b/g)
   constraints.noPrinter = refused(/\b(?:printer(?! paper\b)|printing|print)\b/g)
-  signals += [constraints.noScissors, constraints.noGlue, constraints.noPrinter].filter(Boolean).length
+  signals += [constraints.noTools, constraints.noScissors, constraints.noGlue, constraints.noPrinter].filter(Boolean).length
 
   if (/\b(beginner|new|newbie|first time|never (done|made)|simple|easy|kid|child|children|young)\b/i.test(text)) {
     constraints.difficultyMax = 2
@@ -381,6 +387,7 @@ export function acceptRefinement(base: BuildBrief, candidate: unknown): BuildBri
       difficultyMax: defaultDifficulty ? remote.difficultyMax : Math.min(local.difficultyMax, remote.difficultyMax),
       timeMinutesMax: extractTime(text) === undefined ? remote.timeMinutesMax : Math.min(local.timeMinutesMax, remote.timeMinutesMax),
       sheetsMax,
+      noTools: local.noTools || remote.noTools,
       noScissors: local.noScissors || remote.noScissors,
       noGlue: local.noGlue || remote.noGlue,
       noPrinter: local.noPrinter || remote.noPrinter,

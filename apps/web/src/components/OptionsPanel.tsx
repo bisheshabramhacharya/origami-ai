@@ -8,9 +8,10 @@ function ConstraintChips({ brief }: { brief: BuildBrief }) {
   chips.push(`up to ${c.timeMinutesMax} min`)
   chips.push(`up to ${c.sheetsMax} sheet${c.sheetsMax === 1 ? '' : 's'}`)
   if (c.paperWeights.length > 0) chips.push(`using ${c.paperWeights.map((w) => PAPER_WEIGHT_LABELS[w]).join(' or ')}`)
-  if (c.noScissors) chips.push('no scissors')
+  if (c.noTools) chips.push('no tools')
+  else if (c.noScissors) chips.push('no scissors')
   if (c.noGlue) chips.push('no glue')
-  if (c.noPrinter) chips.push('no printer')
+  if (!c.noTools && c.noPrinter) chips.push('no printer')
 
   return (
     <div className="flex flex-wrap gap-1.5">
