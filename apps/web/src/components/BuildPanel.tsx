@@ -1,5 +1,5 @@
 import type { Model } from '@origami/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Badge } from './Badge'
 import { DiagramView } from './DiagramView'
 import { ModelMeta } from './ModelMeta'
@@ -23,6 +23,7 @@ function StepList({
           <li key={step.id}>
             <button
               type="button"
+              aria-current={state === 'current' ? 'step' : undefined}
               onClick={() => onJump(index)}
               className={`flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left transition ${
                 state === 'current'
@@ -50,26 +51,49 @@ function StepList({
   )
 }
 
-export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void }) {
-  const [stepIndex, setStepIndex] = useState(0)
-  const [finished, setFinished] = useState(false)
+export function BuildPanel({
+  model,
+  stepIndex,
+  canSave,
+  backLabel,
+  onStep,
+  onFinish,
+  onBack,
+}: {
+  model: Model
+  stepIndex: number | null
+  canSave: boolean
+  backLabel: string
+  onStep: (index: number) => void
+  onFinish: () => void
+  onBack: () => void
+}) {
+  const instructions = useRef<HTMLElement>(null)
 
-  const step = model.steps[stepIndex]
-  const isLast = stepIndex === model.steps.length - 1
-  const progress = ((stepIndex + 1) / model.steps.length) * 100
+  useLayoutEffect(() => {
+    const panel = instructions.current
+    if (!panel) {
+      window.scrollTo({ top: 0 })
+    } else if (panel.getBoundingClientRect().top < 64) {
+      // On phones the Step list and controls can be a full screen below the diagram.
+      panel.scrollIntoView({ block: 'start' })
+    }
+  }, [stepIndex])
 
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'ArrowRight') setStepIndex((index) => Math.min(index + 1, model.steps.length - 1))
-      if (event.key === 'ArrowLeft') setStepIndex((index) => Math.max(index - 1, 0))
+    if (stepIndex === null) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const target = event.target
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return
+      if (event.key === 'ArrowRight' && stepIndex < model.steps.length - 1) onStep(stepIndex + 1)
+      if (event.key === 'ArrowLeft' && stepIndex > 0) onStep(stepIndex - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [model.steps.length])
+  }, [model.steps.length, stepIndex, onStep])
 
-  if (!step) return null
-
-  if (finished) {
+  if (stepIndex === null) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="card p-6 sm:p-8">
@@ -102,14 +126,7 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
             <button type="button" className="btn-primary" onClick={onBack}>
               Make something else
             </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => {
-                setFinished(false)
-                setStepIndex(0)
-              }}
-            >
+            <button type="button" className="btn-ghost" onClick={() => onStep(0)}>
               Run through it again
             </button>
           </div>
@@ -118,12 +135,16 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
     )
   }
 
+  const step = model.steps[stepIndex]
+  const isLast = stepIndex === model.steps.length - 1
+  const progress = ((stepIndex + 1) / model.steps.length) * 100
+
   return (
     <div className="mx-auto max-w-6xl px-5 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button type="button" className="btn-ghost" onClick={onBack}>
-            ← Options
+            ← {backLabel}
           </button>
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-ink">{model.title}</h1>
@@ -138,15 +159,25 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
         </div>
       </div>
 
-      <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-paper-200">
+      {!canSave && (
+        <p role="status" className="mb-4 text-sm text-ink-soft">Storage is unavailable. Keep this tab open to keep your place.</p>
+      )}
+      <div
+        role="progressbar"
+        aria-label="Build progress"
+        aria-valuemin={1}
+        aria-valuemax={model.steps.length}
+        aria-valuenow={stepIndex + 1}
+        className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-paper-200"
+      >
         <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${progress}%` }} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[270px_1fr]">
-        <aside className="space-y-5">
+        <aside className="order-last space-y-5 lg:order-first">
           <div className="card p-4">
             <div className="section-title mb-3">Steps</div>
-            <StepList model={model} stepIndex={stepIndex} onJump={(index) => setStepIndex(index)} />
+            <StepList model={model} stepIndex={stepIndex} onJump={onStep} />
           </div>
           <details className="card p-4">
             <summary className="cursor-pointer text-sm font-medium text-ink">Materials and details</summary>
@@ -163,7 +194,7 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
           </details>
         </aside>
 
-        <main className="space-y-5">
+        <section ref={instructions} aria-label="Current step" className="min-w-0 scroll-mt-20 space-y-5">
           <div className="card p-5">
             <div className="grid gap-6 sm:grid-cols-[minmax(0,15rem)_1fr]">
               <div className="rounded-2xl bg-paper-100 p-4">
@@ -177,7 +208,7 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
                 <div className="section-title mb-1">
                   Step {step.ordinal} of {model.steps.length}
                 </div>
-                <h2 className="text-2xl font-semibold leading-tight tracking-tight text-ink">{step.title}</h2>
+                <h2 aria-live="polite" className="text-2xl font-semibold leading-tight tracking-tight text-ink">{step.title}</h2>
                 <p className="mt-3 text-base leading-relaxed text-ink">{step.instruction}</p>
 
                 {step.checkpoints.length > 0 && (
@@ -199,27 +230,24 @@ export function BuildPanel({ model, onBack }: { model: Model; onBack: () => void
 
           <StuckPanel key={model.id + '/' + step.id} model={model} step={step} />
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="sticky bottom-0 flex items-center justify-between gap-3 bg-paper-100/95 py-3 backdrop-blur lg:static lg:py-0">
             <button
               type="button"
               className="btn-ghost"
               disabled={stepIndex === 0}
-              onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
+              onClick={() => onStep(stepIndex - 1)}
             >
               ← Previous
             </button>
             <button
               type="button"
               className="btn-primary"
-              onClick={() => {
-                if (isLast) setFinished(true)
-                else setStepIndex((index) => index + 1)
-              }}
+              onClick={() => isLast ? onFinish() : onStep(stepIndex + 1)}
             >
               {isLast ? 'Finish' : 'Next step →'}
             </button>
           </div>
-        </main>
+        </section>
       </div>
     </div>
   )
