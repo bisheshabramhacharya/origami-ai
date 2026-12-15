@@ -1,8 +1,8 @@
 import type { Model } from '@origami/core'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Badge } from './Badge'
-import { DiagramView } from './DiagramView'
 import { ModelMeta } from './ModelMeta'
+import { StepVisual } from './StepVisual'
 import { StuckPanel } from './StuckPanel'
 import { timeLabel } from '../lib/format'
 
@@ -197,12 +197,7 @@ export function BuildPanel({
         <section ref={instructions} aria-label="Current step" className="min-w-0 scroll-mt-20 space-y-5">
           <div className="card p-5">
             <div className="grid gap-6 sm:grid-cols-[minmax(0,15rem)_1fr]">
-              <div className="rounded-2xl bg-paper-100 p-4">
-                <DiagramView diagram={step.diagram} className="aspect-square w-full" />
-                {step.diagram.caption && (
-                  <p className="mt-3 text-center text-xs text-ink-faint">{step.diagram.caption}</p>
-                )}
-              </div>
+              <StepVisual model={model} step={step} />
 
               <div>
                 <div className="section-title mb-1">
